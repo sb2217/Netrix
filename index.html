@@ -1,0 +1,2647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NETRIX — Data Communication & Networking</title>
+
+<!-- FONTS: Fraunces (headings) | Space Grotesk (body) | JetBrains Mono (nav/code) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,700;9..144,900&family=Space+Grotesk:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" id="MathJax-script" async></script>
+
+<style>
+/* ============================================================
+   MOLTEN NEON OBSIDIAN — DESIGN TOKENS
+   ============================================================ */
+:root {
+  /* Backgrounds — deep obsidian layers */
+  --bg-base:    #080402;
+  --bg-surface: #0D0705;
+  --bg-raised:  #120908;
+  --bg-overlay: #1A0E0A;
+  --bg-card:    #1E1208;
+  --bg-glass:   rgba(13,7,5,0.82);
+
+  /* Brand colors */
+  --lava:       #FF6A00;
+  --lava-dim:   rgba(255,106,0,0.12);
+  --lava-glow:  rgba(255,106,0,0.25);
+  --lime:       #C6FF00;
+  --lime-dim:   rgba(198,255,0,0.1);
+  --magenta:    #FF2E88;
+  --magenta-dim:rgba(255,46,136,0.1);
+  --amber:      #FFAA00;
+
+  /* Text */
+  --text-primary: #F0EBE5;
+  --text-body:    #C8BFB8;
+  --text-muted:   #9A8880;
+  --text-faint:   #5C4F48;
+
+  /* Borders */
+  --border:       rgba(255,106,0,0.18);
+  --border-hover: rgba(255,106,0,0.5);
+  --border-lime:  rgba(198,255,0,0.25);
+
+  /* Glows */
+  --glow-lava:    0 0 10px rgba(255,106,0,0.6), 0 0 24px rgba(255,106,0,0.3);
+  --glow-lava-sm: 0 0 6px rgba(255,106,0,0.4);
+  --glow-lime:    0 0 10px rgba(198,255,0,0.5), 0 0 24px rgba(198,255,0,0.2);
+  --glow-mag:     0 0 10px rgba(255,46,136,0.5), 0 0 20px rgba(255,46,136,0.2);
+  --glow-card:    0 4px 32px rgba(0,0,0,0.6);
+
+  /* Layout */
+  --sidebar-w: 280px;
+  --topbar-h:  62px;
+  --radius:    10px;
+  --radius-lg: 16px;
+
+  /* Typography */
+  --font-head: 'Fraunces', serif;
+  --font-body: 'Space Grotesk', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Transitions */
+  --ease: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg-base);
+  color: var(--text-body);
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: default;
+}
+
+/* Custom cursor */
+* { cursor: default; }
+button, a, [role="button"], .nav-item, .accordion-header,
+.quiz-option, .unit-card { cursor: pointer !important; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg-surface); }
+::-webkit-scrollbar-thumb {
+  background: var(--lava);
+  border-radius: 3px;
+  box-shadow: var(--glow-lava-sm);
+}
+
+/* ============================================================
+   TOPBAR — fixed, glass
+   ============================================================ */
+#topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  height: var(--topbar-h);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 28px;
+  background: var(--bg-glass);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border-bottom: 1px solid var(--border);
+  /* Lava underline */
+  box-shadow: 0 1px 0 0 rgba(255,106,0,0.2), 0 4px 20px rgba(0,0,0,0.5);
+}
+
+.logo {
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--font-head);
+  font-size: 1.6rem; font-weight: 900;
+  color: var(--lava);
+  letter-spacing: -1px;
+  text-decoration: none;
+  text-shadow: var(--glow-lava-sm);
+  pointer-events: all;
+}
+.logo em { font-style: normal; color: var(--lime); }
+
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+
+/* Search */
+.search-wrap {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 16px;
+  width: 230px;
+  transition: all var(--ease);
+}
+.search-wrap:focus-within {
+  border-color: var(--lava);
+  box-shadow: var(--glow-lava-sm);
+  width: 270px;
+}
+.search-wrap svg { flex-shrink: 0; opacity: 0.5; }
+.search-wrap input {
+  background: none; border: none; outline: none;
+  font-family: var(--font-mono); font-size: 0.78rem;
+  color: var(--text-primary); width: 100%;
+}
+.search-wrap input::placeholder { color: var(--text-faint); }
+
+/* Icon buttons */
+.icon-btn {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted); font-size: 1rem;
+  transition: all var(--ease);
+  pointer-events: all;
+}
+.icon-btn:hover {
+  border-color: var(--lava);
+  color: var(--lava);
+  box-shadow: var(--glow-lava-sm);
+  transform: scale(1.05);
+}
+.icon-btn:active { transform: scale(0.95); }
+#hamburger { display: none; }
+
+/* Search dropdown */
+#search-results {
+  display: none;
+  position: fixed;
+  top: calc(var(--topbar-h) + 8px);
+  right: 80px;
+  width: 340px;
+  background: var(--bg-overlay);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  z-index: 300;
+  box-shadow: var(--glow-card), 0 0 0 1px rgba(255,106,0,0.1);
+  overflow: hidden;
+  animation: dropIn 0.2s ease;
+}
+#search-results.show { display: block; }
+@keyframes dropIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.sr-item {
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(255,106,0,0.08);
+  transition: background var(--ease);
+  pointer-events: all;
+}
+.sr-item:hover { background: var(--lava-dim); }
+.sr-item:last-child { border-bottom: none; }
+.sr-title { font-family: var(--font-body); font-size: 0.85rem; font-weight: 500; color: var(--text-primary); }
+.sr-unit  { font-family: var(--font-mono); font-size: 0.68rem; color: var(--lava); margin-top: 2px; }
+
+/* ============================================================
+   SIDEBAR — fixed left panel
+   ============================================================ */
+#sidebar {
+  position: fixed; top: var(--topbar-h); left: 0; bottom: 0; z-index: 150;
+  width: var(--sidebar-w);
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto; overflow-x: hidden;
+  display: flex; flex-direction: column;
+  transition: transform var(--ease);
+}
+#sidebar.collapsed { transform: translateX(-100%); }
+
+.sidebar-label {
+  padding: 18px 20px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem; letter-spacing: 3px;
+  color: var(--text-faint); text-transform: uppercase;
+  border-bottom: 1px solid rgba(255,106,0,0.08);
+  margin-bottom: 6px;
+}
+
+/* Nav group */
+.nav-group { padding: 3px 0; }
+
+/* Unit header button */
+.nav-unit-btn {
+  width: 100%;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 16px;
+  background: transparent;
+  border: none;
+  font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600;
+  color: var(--text-muted);
+  text-align: left;
+  border-radius: 8px;
+  margin: 0 8px; width: calc(100% - 16px);
+  transition: all var(--ease);
+  position: relative;
+  overflow: hidden;
+  pointer-events: all;
+}
+.nav-unit-btn::before {
+  content: '';
+  position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 0; height: 0;
+  background: var(--lava);
+  border-radius: 0 2px 2px 0;
+  transition: height var(--ease), width 0.1s;
+}
+.nav-unit-btn:hover {
+  background: var(--lava-dim);
+  color: var(--lava);
+  box-shadow: inset 0 0 0 1px rgba(255,106,0,0.15);
+  transform: none;
+}
+.nav-unit-btn:hover::before { width: 3px; height: 60%; }
+.nav-unit-btn.active {
+  background: var(--lava-dim);
+  color: var(--lava);
+  box-shadow: inset 0 0 0 1px rgba(255,106,0,0.3), var(--glow-lava-sm);
+}
+.nav-unit-btn.active::before { width: 3px; height: 70%; }
+.nav-unit-btn:active { transform: scale(0.98); }
+.nav-unit-btn:focus-visible {
+  outline: 2px solid var(--lava);
+  outline-offset: 2px;
+}
+
+/* Unit badge */
+.unit-badge-pill {
+  font-family: var(--font-mono); font-size: 0.58rem;
+  padding: 2px 7px; border-radius: 999px;
+  background: rgba(255,106,0,0.12);
+  color: var(--lava);
+  border: 1px solid rgba(255,106,0,0.3);
+  flex-shrink: 0;
+}
+
+/* Chevron icon */
+.chevron {
+  width: 14px; height: 14px; flex-shrink: 0; margin-left: 4px;
+  transition: transform var(--ease);
+  color: var(--text-faint);
+}
+.nav-unit-btn.open .chevron { transform: rotate(90deg); }
+
+/* Submenu topics */
+.nav-topics {
+  max-height: 0; overflow: hidden;
+  transition: max-height 0.45s cubic-bezier(0.4,0,0.2,1);
+  padding-left: 12px;
+}
+.nav-topics.open { max-height: 700px; }
+
+/* Topic item */
+.nav-topic-btn {
+  display: flex; align-items: center; gap: 7px;
+  width: calc(100% - 16px); margin: 1px 8px;
+  padding: 7px 12px;
+  background: transparent; border: none;
+  font-family: var(--font-mono); font-size: 0.72rem;
+  color: var(--text-faint);
+  text-align: left; border-radius: 6px;
+  transition: all var(--ease);
+  pointer-events: all;
+}
+.nav-topic-btn::before {
+  content: '›';
+  color: var(--lava); opacity: 0.35;
+  font-size: 1rem; line-height: 1;
+  flex-shrink: 0;
+  transition: opacity var(--ease), transform var(--ease);
+}
+.nav-topic-btn:hover {
+  background: rgba(255,106,0,0.07);
+  color: var(--text-body);
+}
+.nav-topic-btn:hover::before { opacity: 1; transform: translateX(2px); }
+.nav-topic-btn.active {
+  background: rgba(255,106,0,0.1);
+  color: var(--lava);
+}
+.nav-topic-btn.active::before { opacity: 1; }
+.nav-topic-btn:focus-visible { outline: 2px solid var(--lava); outline-offset: 1px; }
+
+/* Divider */
+.nav-divider {
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(255,106,0,0.15), transparent);
+  margin: 10px 16px;
+}
+
+/* Special nav items (Formula Sheet, Quiz) */
+.nav-special-btn {
+  display: flex; align-items: center; gap: 10px;
+  width: calc(100% - 16px); margin: 3px 8px;
+  padding: 10px 14px;
+  background: transparent; border: none;
+  font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600;
+  color: var(--text-muted); text-align: left; border-radius: 8px;
+  transition: all var(--ease);
+  pointer-events: all;
+}
+.nav-special-btn:hover {
+  background: rgba(198,255,0,0.07);
+  color: var(--lime);
+  box-shadow: inset 0 0 0 1px rgba(198,255,0,0.15);
+}
+.nav-special-btn:active { transform: scale(0.97); }
+.nav-special-btn.active { background: rgba(198,255,0,0.1); color: var(--lime); }
+.nav-special-btn:focus-visible { outline: 2px solid var(--lime); }
+.nav-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* Mobile overlay */
+#sidebar-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(8,4,2,0.7); z-index: 140;
+  backdrop-filter: blur(4px);
+}
+#sidebar-overlay.show { display: block; }
+
+/* ============================================================
+   MAIN CONTENT AREA
+   ============================================================ */
+#main {
+  margin-left: var(--sidebar-w);
+  margin-top: var(--topbar-h);
+  min-height: calc(100vh - var(--topbar-h));
+  transition: margin-left var(--ease);
+}
+#main.full-width { margin-left: 0; }
+
+/* Pages */
+.page { display: none; }
+.page.active { display: block; animation: pageIn 0.4s ease; }
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   HERO SECTION
+   ============================================================ */
+.hero {
+  position: relative; overflow: hidden;
+  min-height: 400px;
+  display: flex; align-items: center;
+  padding: 60px 52px;
+  background: radial-gradient(ellipse 80% 60% at 10% 50%, rgba(255,106,0,0.08) 0%, transparent 70%),
+              radial-gradient(ellipse 50% 40% at 90% 20%, rgba(198,255,0,0.04) 0%, transparent 60%),
+              var(--bg-raised);
+  border-bottom: 1px solid var(--border);
+}
+/* Animated grid lines */
+.hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(255,106,0,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,106,0,0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  animation: gridShift 20s linear infinite;
+}
+@keyframes gridShift {
+  0%   { background-position: 0 0, 0 0; }
+  100% { background-position: 48px 48px, 48px 48px; }
+}
+.hero::after {
+  content: '';
+  position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(to right, transparent, var(--lava), var(--lime), var(--lava), transparent);
+}
+
+.hero-content { position: relative; z-index: 1; max-width: 680px; }
+
+.hero-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--font-mono); font-size: 0.68rem;
+  letter-spacing: 2px; text-transform: uppercase;
+  background: var(--lava-dim);
+  color: var(--lava); border: 1px solid rgba(255,106,0,0.35);
+  border-radius: 999px; padding: 4px 14px; margin-bottom: 22px;
+}
+.hero-tag .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--lava);
+  animation: blink 1.5s ease infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+.hero h1 {
+  font-family: var(--font-head);
+  font-size: clamp(2.2rem, 4.5vw, 3.4rem);
+  font-weight: 900; line-height: 1.05;
+  color: var(--text-primary); margin-bottom: 20px;
+  letter-spacing: -1px;
+}
+.hero h1 .accent-lava { color: var(--lava); text-shadow: var(--glow-lava-sm); }
+.hero h1 .accent-lime  { color: var(--lime); }
+
+.hero-desc {
+  font-size: 0.97rem; line-height: 1.75;
+  color: var(--text-muted); margin-bottom: 36px; max-width: 520px;
+}
+
+.hero-stats { display: flex; gap: 36px; flex-wrap: wrap; }
+.h-stat .num {
+  font-family: var(--font-head); font-size: 1.8rem; font-weight: 900;
+  color: var(--lava); display: block; line-height: 1;
+  text-shadow: var(--glow-lava-sm);
+}
+.h-stat .lbl {
+  font-family: var(--font-mono); font-size: 0.65rem;
+  color: var(--text-faint); letter-spacing: 2px; text-transform: uppercase;
+  margin-top: 4px; display: block;
+}
+
+/* ============================================================
+   UNIT HERO (section header)
+   ============================================================ */
+.unit-hero {
+  padding: 44px 52px 32px;
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--border);
+  position: relative; overflow: hidden;
+}
+.unit-hero::after {
+  content: attr(data-roman);
+  position: absolute; right: 48px; top: 50%; transform: translateY(-50%);
+  font-family: var(--font-head); font-size: 9rem; font-weight: 900;
+  color: rgba(255,106,0,0.04); pointer-events: none; line-height: 1;
+}
+.unit-kicker {
+  font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 3px;
+  color: var(--lava); text-transform: uppercase; display: block; margin-bottom: 8px;
+}
+.unit-hero h2 {
+  font-family: var(--font-head); font-size: 1.9rem; font-weight: 900;
+  color: var(--text-primary); margin-bottom: 10px; letter-spacing: -0.5px;
+}
+.unit-hero p { font-size: 0.9rem; color: var(--text-muted); max-width: 580px; line-height: 1.65; }
+
+/* ============================================================
+   CONTENT WRAPPER
+   ============================================================ */
+.content-wrap { padding: 40px 52px; max-width: 1080px; }
+
+/* ============================================================
+   SECTION TITLE
+   ============================================================ */
+.section-title {
+  font-family: var(--font-head); font-size: 1.25rem; font-weight: 700;
+  color: var(--text-primary); margin: 44px 0 20px;
+  display: flex; align-items: center; gap: 12px; letter-spacing: -0.3px;
+}
+.section-title::before {
+  content: ''; display: block; width: 3px; height: 20px;
+  background: var(--lava); border-radius: 2px;
+  box-shadow: var(--glow-lava-sm);
+}
+.section-title.lime::before { background: var(--lime); box-shadow: 0 0 6px rgba(198,255,0,0.5); }
+.section-title.mag::before  { background: var(--magenta); box-shadow: 0 0 6px rgba(255,46,136,0.5); }
+
+/* ============================================================
+   CARDS
+   ============================================================ */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px 24px; margin-bottom: 16px;
+  transition: border-color var(--ease), box-shadow var(--ease);
+  position: relative; overflow: hidden;
+}
+.card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(to right, transparent, rgba(255,106,0,0.3), transparent);
+  opacity: 0; transition: opacity var(--ease);
+}
+.card:hover { border-color: rgba(255,106,0,0.3); }
+.card:hover::before { opacity: 1; }
+.card h3 {
+  font-family: var(--font-body); font-size: 1rem; font-weight: 600;
+  color: var(--text-primary); margin-bottom: 10px;
+  display: flex; align-items: center; gap: 8px;
+}
+.card p, .card li { font-size: 0.88rem; color: var(--text-body); line-height: 1.75; }
+.card ul { padding-left: 18px; }
+.card li { margin-bottom: 5px; }
+.card code {
+  font-family: var(--font-mono); font-size: 0.8em;
+  color: var(--lime); background: rgba(198,255,0,0.07);
+  padding: 1px 6px; border-radius: 4px;
+}
+
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; }
+
+/* ============================================================
+   UNIT OVERVIEW CARDS (home page)
+   ============================================================ */
+.unit-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 26px;
+  transition: all var(--ease);
+  position: relative; overflow: hidden;
+  pointer-events: all;
+}
+.unit-card::after {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--lava);
+  transform: scaleX(0); transform-origin: left;
+  transition: transform var(--ease);
+}
+.unit-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(255,106,0,0.4);
+  box-shadow: 0 8px 32px rgba(255,106,0,0.15);
+}
+.unit-card:hover::after { transform: scaleX(1); }
+.unit-card:active { transform: translateY(-2px) scale(0.99); }
+.unit-card .u-num {
+  font-family: var(--font-mono); font-size: 0.65rem; font-weight: 700;
+  color: var(--lava); letter-spacing: 3px; text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.unit-card h3 {
+  font-family: var(--font-head); font-size: 1.05rem; font-weight: 700;
+  color: var(--text-primary); margin-bottom: 8px;
+}
+.unit-card p { font-size: 0.82rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 14px; }
+.unit-card .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ============================================================
+   TAGS / PILLS
+   ============================================================ */
+.tag {
+  display: inline-block; padding: 2px 9px; border-radius: 999px;
+  font-family: var(--font-mono); font-size: 0.67rem; font-weight: 600;
+}
+.tag-lava  { background: rgba(255,106,0,0.1);   color: var(--lava);    border: 1px solid rgba(255,106,0,0.25); }
+.tag-lime  { background: rgba(198,255,0,0.08);  color: var(--lime);    border: 1px solid rgba(198,255,0,0.2); }
+.tag-mag   { background: rgba(255,46,136,0.08); color: var(--magenta); border: 1px solid rgba(255,46,136,0.2); }
+.tag-amber { background: rgba(255,170,0,0.1);   color: var(--amber);   border: 1px solid rgba(255,170,0,0.2); }
+.tag-muted { background: rgba(255,255,255,0.05); color: var(--text-muted); border: 1px solid rgba(255,255,255,0.08); }
+
+/* ============================================================
+   ACCORDION
+   ============================================================ */
+.accordion {
+  border: 1px solid var(--border);
+  border-radius: var(--radius); margin-bottom: 10px; overflow: hidden;
+  transition: box-shadow var(--ease), border-color var(--ease);
+}
+.accordion:hover { border-color: rgba(255,106,0,0.25); }
+.accordion.open { border-color: rgba(255,106,0,0.35); box-shadow: 0 0 0 1px rgba(255,106,0,0.08); }
+
+.accordion-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 15px 20px;
+  background: var(--bg-card);
+  pointer-events: all;
+  transition: background var(--ease);
+  user-select: none;
+}
+.accordion-header:hover { background: rgba(255,106,0,0.05); }
+.accordion.open .accordion-header { background: rgba(255,106,0,0.06); }
+
+.accordion-header h4 {
+  font-family: var(--font-body); font-size: 0.93rem; font-weight: 600;
+  color: var(--text-primary); display: flex; align-items: center; gap: 9px;
+}
+.acc-chevron {
+  width: 26px; height: 26px; border-radius: 6px;
+  background: var(--lava-dim); border: 1px solid rgba(255,106,0,0.2);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; color: var(--lava); font-size: 0.9rem;
+  transition: transform var(--ease), background var(--ease);
+}
+.accordion.open .acc-chevron {
+  transform: rotate(45deg);
+  background: var(--lava); color: #080402;
+}
+
+.accordion-body {
+  max-height: 0; overflow: hidden;
+  transition: max-height 0.5s cubic-bezier(0.4,0,0.2,1);
+  background: var(--bg-surface);
+}
+.accordion.open .accordion-body { max-height: 5000px; }
+.acc-content {
+  padding: 20px 24px;
+  font-size: 0.88rem; color: var(--text-body); line-height: 1.8;
+}
+.acc-content p { margin-bottom: 12px; }
+.acc-content h5 {
+  font-family: var(--font-body); font-weight: 600;
+  color: var(--text-primary); margin: 14px 0 6px;
+}
+.acc-content ul { padding-left: 20px; }
+.acc-content li { margin-bottom: 6px; }
+.acc-content code {
+  font-family: var(--font-mono); font-size: 0.82em;
+  color: var(--lime); background: rgba(198,255,0,0.07);
+  padding: 1px 6px; border-radius: 4px;
+}
+
+/* ============================================================
+   OSI / LAYER DIAGRAMS
+   ============================================================ */
+.diagram-wrap {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 24px; margin: 18px 0;
+  text-align: center;
+}
+.diagram-wrap h4 {
+  font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600;
+  color: var(--text-faint); letter-spacing: 2px; text-transform: uppercase;
+  margin-bottom: 18px;
+}
+.osi-row {
+  display: flex; align-items: stretch; margin-bottom: 3px; border-radius: 6px; overflow: hidden;
+}
+.osi-num {
+  width: 34px; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700;
+  background: rgba(0,0,0,0.4); color: rgba(255,255,255,0.5); flex-shrink: 0;
+}
+.osi-name {
+  flex: 1; padding: 11px 14px;
+  font-family: var(--font-body); font-size: 0.88rem; font-weight: 600;
+  display: flex; align-items: center; gap: 8px;
+}
+.osi-desc {
+  flex: 2; padding: 11px 14px;
+  font-size: 0.78rem; color: rgba(255,255,255,0.7);
+  display: flex; align-items: center; line-height: 1.4;
+}
+.osi-pdu {
+  width: 80px; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: 0.68rem; font-weight: 600;
+  border-left: 1px solid rgba(255,255,255,0.08); flex-shrink: 0;
+  color: rgba(255,255,255,0.6);
+}
+/* Layer colors */
+.ol7 { background: rgba(139,92,246,0.25); } .ol6 { background: rgba(56,189,248,0.22); }
+.ol5 { background: rgba(255,106,0,0.2); }  .ol4 { background: rgba(52,211,153,0.22); }
+.ol3 { background: rgba(255,170,0,0.22); } .ol2 { background: rgba(255,46,136,0.2); }
+.ol1 { background: rgba(248,113,113,0.22); }
+
+/* ============================================================
+   TOPOLOGY GRID
+   ============================================================ */
+.topology-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; margin: 18px 0; }
+.topology-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px; text-align: center;
+  transition: all var(--ease); pointer-events: all;
+}
+.topology-card:hover {
+  border-color: rgba(255,106,0,0.4);
+  transform: translateY(-4px);
+  box-shadow: 0 6px 24px rgba(255,106,0,0.12);
+}
+.topology-card svg { display: block; margin: 0 auto 12px; }
+.topology-card h4 {
+  font-family: var(--font-body); font-size: 0.88rem; font-weight: 600;
+  color: var(--text-primary); margin-bottom: 5px;
+}
+.topology-card p { font-size: 0.75rem; color: var(--text-muted); line-height: 1.5; }
+
+/* ============================================================
+   FORMULA BOXES
+   ============================================================ */
+.formula-box {
+  background: var(--bg-base);
+  border: 1px solid rgba(255,170,0,0.3);
+  border-left: 3px solid var(--amber);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: 18px 22px; margin: 14px 0;
+  position: relative;
+  box-shadow: inset 0 0 20px rgba(255,170,0,0.03);
+}
+.formula-box::after {
+  content: 'FORMULA';
+  position: absolute; top: 8px; right: 12px;
+  font-family: var(--font-mono); font-size: 0.55rem;
+  color: var(--amber); letter-spacing: 2px; opacity: 0.5;
+}
+.formula-name {
+  font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700;
+  color: var(--amber); margin-bottom: 10px; letter-spacing: 0.5px;
+}
+.formula-desc { font-size: 0.8rem; color: var(--text-muted); margin-top: 10px; line-height: 1.65; }
+
+/* Example box */
+.example-box {
+  background: rgba(198,255,0,0.04);
+  border: 1px solid rgba(198,255,0,0.15);
+  border-left: 3px solid var(--lime);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: 14px 18px; margin: 10px 0;
+}
+.ex-label {
+  font-family: var(--font-mono); font-size: 0.67rem; font-weight: 700;
+  color: var(--lime); margin-bottom: 7px; letter-spacing: 1px; text-transform: uppercase;
+}
+.example-box p { font-size: 0.86rem; color: var(--text-body); line-height: 1.7; }
+
+/* Callout notes */
+.note, .tip {
+  padding: 12px 16px; border-radius: 0 8px 8px 0;
+  margin: 12px 0; font-size: 0.85rem; color: var(--text-body); line-height: 1.65;
+}
+.note { background: rgba(255,170,0,0.06); border-left: 3px solid var(--amber); }
+.note strong { color: var(--amber); }
+.tip  { background: rgba(255,46,136,0.06); border-left: 3px solid var(--magenta); }
+.tip  strong { color: var(--magenta); }
+
+/* ============================================================
+   TABLES
+   ============================================================ */
+.data-table {
+  width: 100%; border-collapse: collapse; margin: 14px 0;
+  font-size: 0.83rem;
+}
+.data-table th {
+  background: rgba(255,106,0,0.08);
+  color: var(--lava);
+  font-family: var(--font-mono); font-size: 0.73rem; font-weight: 700;
+  padding: 11px 14px; text-align: left; letter-spacing: 0.5px;
+  border-bottom: 1px solid rgba(255,106,0,0.25);
+}
+.data-table td {
+  padding: 9px 14px; color: var(--text-body);
+  border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: top;
+}
+.data-table tr:hover td { background: rgba(255,106,0,0.03); }
+.data-table tr:last-child td { border-bottom: none; }
+
+/* ============================================================
+   FLOW DIAGRAM (horizontal)
+   ============================================================ */
+.flow { display: flex; align-items: center; gap: 0; flex-wrap: wrap; margin: 14px 0; justify-content: center; }
+.flow-box {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 14px; text-align: center;
+  font-size: 0.78rem;
+}
+.flow-box strong { display: block; font-family: var(--font-body); font-size: 0.82rem; color: var(--text-primary); }
+.flow-box span { color: var(--text-muted); font-size: 0.7rem; }
+.flow-arrow { color: var(--lava); font-size: 1.1rem; padding: 0 4px; }
+
+/* ============================================================
+   HAMMING CODE VISUAL
+   ============================================================ */
+.hamming-grid { display: flex; gap: 4px; flex-wrap: wrap; margin: 12px 0; justify-content: center; }
+.hbit {
+  width: 46px; height: 46px; border-radius: 7px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; gap: 2px;
+}
+.hbit-p { background: rgba(255,46,136,0.15); border: 1px solid rgba(255,46,136,0.35); color: var(--magenta); }
+.hbit-d { background: rgba(255,106,0,0.12); border: 1px solid rgba(255,106,0,0.3); color: var(--lava); }
+.hbit-pos { font-size: 0.55rem; color: var(--text-faint); font-weight: 400; }
+
+/* ============================================================
+   IP VISUAL
+   ============================================================ */
+.ip-vis { font-family: var(--font-mono); display: flex; gap: 3px; margin: 12px 0; flex-wrap: wrap; }
+.ip-oct {
+  padding: 8px 12px; border-radius: 6px; text-align: center; min-width: 58px; font-size: 1rem; font-weight: 600;
+}
+.ip-net  { background: rgba(255,106,0,0.12); border: 1px solid rgba(255,106,0,0.3); color: var(--lava); }
+.ip-host { background: rgba(198,255,0,0.08); border: 1px solid rgba(198,255,0,0.25); color: var(--lime); }
+.ip-dot  { display: flex; align-items: center; color: var(--text-faint); font-size: 1.3rem; }
+
+/* ============================================================
+   SIMULATIONS
+   ============================================================ */
+.sim-wrap {
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg); overflow: hidden; margin: 18px 0;
+}
+.sim-head {
+  background: var(--bg-raised);
+  padding: 14px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+.sim-head h4 {
+  font-family: var(--font-body); font-size: 0.93rem; font-weight: 600;
+  color: var(--text-primary);
+}
+.sim-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Simulation buttons */
+.sim-btn {
+  padding: 6px 14px; border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-overlay); color: var(--text-muted);
+  font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600;
+  transition: all var(--ease); pointer-events: all;
+  letter-spacing: 0.5px;
+}
+.sim-btn:hover {
+  border-color: var(--lava); color: var(--lava);
+  box-shadow: var(--glow-lava-sm); transform: scale(1.03);
+}
+.sim-btn:active { transform: scale(0.96); }
+.sim-btn.primary {
+  background: var(--lava); color: #080402;
+  border-color: var(--lava); font-weight: 700;
+  box-shadow: 0 0 8px rgba(255,106,0,0.4);
+}
+.sim-btn.primary:hover { box-shadow: var(--glow-lava); transform: scale(1.05); }
+
+.sim-body { padding: 22px; }
+
+/* Packet styles */
+.packet-row { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.packet {
+  width: 50px; height: 36px; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700;
+  transition: all 0.35s ease; flex-shrink: 0;
+}
+.packet.acked   { background: rgba(52,211,153,0.15); border: 1px solid #34d399; color: #34d399; }
+.packet.in-win  { background: rgba(255,106,0,0.15); border: 1px solid var(--lava); color: var(--lava); }
+.packet.waiting { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); color: var(--text-faint); }
+.packet.sending { background: rgba(255,170,0,0.15); border: 1px solid var(--amber); color: var(--amber); animation: pulsePkt 0.8s infinite; }
+.packet.lost    { background: rgba(255,46,136,0.15); border: 1px solid var(--magenta); color: var(--magenta); }
+@keyframes pulsePkt { 0%,100%{opacity:1;} 50%{opacity:0.45;} }
+
+.sim-log {
+  margin-top: 14px; padding: 10px 14px;
+  background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px;
+  font-family: var(--font-mono); font-size: 0.73rem; color: var(--text-muted);
+  line-height: 1.9; min-height: 44px;
+}
+.sim-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+.leg-item { display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }
+.leg-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+/* ============================================================
+   FORMULA SHEET PAGE
+   ============================================================ */
+.fs-header {
+  padding: 48px 52px;
+  background: radial-gradient(ellipse 60% 50% at 30% 50%, rgba(255,170,0,0.08) 0%, transparent 70%),
+              var(--bg-raised);
+  border-bottom: 1px solid var(--border); text-align: center;
+}
+.fs-header h2 {
+  font-family: var(--font-head); font-size: 2.1rem; font-weight: 900;
+  color: var(--amber); letter-spacing: -0.5px; margin-bottom: 8px;
+}
+.fs-header p { font-size: 0.9rem; color: var(--text-muted); }
+
+.fs-unit {
+  border: 1px solid var(--border); border-radius: var(--radius-lg);
+  margin: 18px 0; overflow: hidden;
+}
+.fs-unit-head {
+  background: rgba(255,106,0,0.06); padding: 14px 22px;
+  font-family: var(--font-body); font-size: 0.93rem; font-weight: 600;
+  color: var(--lava); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.fs-body { padding: 16px 20px; }
+
+.formula-row {
+  display: grid; grid-template-columns: 1.2fr 1.5fr 1fr;
+  gap: 1px; background: rgba(255,106,0,0.08);
+  border: 1px solid rgba(255,106,0,0.1); border-radius: 8px;
+  overflow: hidden; margin-bottom: 6px; font-size: 0.83rem;
+}
+.formula-row > div { padding: 11px 14px; background: var(--bg-card); }
+.f-name   { font-family: var(--font-body); font-weight: 600; color: var(--text-primary); }
+.f-expr   { font-family: var(--font-mono); color: var(--amber); font-size: 0.8rem; }
+.f-notes  { color: var(--text-muted); font-family: var(--font-mono); font-size: 0.75rem; }
+
+/* ============================================================
+   QUIZ — COMPLETELY REBUILT
+   ============================================================ */
+.quiz-wrap { max-width: 760px; }
+
+/* Quiz unit selector buttons */
+.quiz-selector { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 30px; }
+.quiz-tab {
+  padding: 9px 20px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: var(--font-mono); font-size: 0.77rem; font-weight: 600;
+  color: var(--text-muted);
+  transition: all var(--ease); pointer-events: all;
+}
+.quiz-tab:hover {
+  border-color: var(--lava); color: var(--lava);
+  box-shadow: var(--glow-lava-sm); transform: translateY(-2px);
+}
+.quiz-tab:active { transform: scale(0.97); }
+.quiz-tab.active {
+  background: var(--lava); color: #080402;
+  border-color: var(--lava); font-weight: 700;
+  box-shadow: var(--glow-lava);
+}
+.quiz-tab:focus-visible { outline: 2px solid var(--lava); outline-offset: 2px; }
+
+/* Quiz empty state */
+.quiz-empty {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 48px; text-align: center;
+}
+.quiz-empty p { font-size: 0.9rem; color: var(--text-muted); }
+
+/* Question card */
+.q-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); margin-bottom: 14px; overflow: hidden;
+  transition: border-color var(--ease);
+}
+.q-num {
+  padding: 10px 18px;
+  background: rgba(255,106,0,0.05);
+  border-bottom: 1px solid rgba(255,106,0,0.1);
+  font-family: var(--font-mono); font-size: 0.67rem; font-weight: 700;
+  color: var(--lava); letter-spacing: 2px; text-transform: uppercase;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.q-text {
+  padding: 16px 20px 12px;
+  font-family: var(--font-body); font-size: 0.94rem; font-weight: 600;
+  color: var(--text-primary); line-height: 1.55;
+}
+.q-options { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+
+/* Option label */
+.q-option {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px; border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.06);
+  background: var(--bg-surface);
+  font-size: 0.87rem; color: var(--text-body);
+  transition: all var(--ease); pointer-events: all;
+  user-select: none;
+}
+.q-option:hover {
+  border-color: rgba(255,106,0,0.3);
+  background: rgba(255,106,0,0.05);
+  color: var(--text-primary);
+}
+.q-option input[type="radio"] { display: none; } /* hidden — use custom dot */
+.q-dot {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.15);
+  flex-shrink: 0; transition: all var(--ease);
+  display: flex; align-items: center; justify-content: center;
+}
+.q-option.selected .q-dot {
+  border-color: var(--lava);
+  background: var(--lava);
+  box-shadow: 0 0 6px rgba(255,106,0,0.5);
+}
+.q-option.selected .q-dot::after {
+  content: ''; width: 6px; height: 6px; border-radius: 50%; background: #080402;
+}
+.q-option.selected {
+  border-color: rgba(255,106,0,0.4);
+  background: rgba(255,106,0,0.08);
+  color: var(--text-primary);
+}
+/* After submit */
+.q-option.correct {
+  border-color: #34d399 !important; background: rgba(52,211,153,0.1) !important;
+  color: #34d399 !important;
+}
+.q-option.correct .q-dot { border-color: #34d399; background: #34d399; }
+.q-option.wrong {
+  border-color: var(--magenta) !important; background: rgba(255,46,136,0.08) !important;
+  color: var(--magenta) !important;
+}
+.q-option.wrong .q-dot { border-color: var(--magenta); background: var(--magenta); }
+
+/* Submit button */
+.quiz-submit-btn {
+  display: inline-flex; align-items: center; gap: 9px;
+  background: var(--lava); color: #080402;
+  padding: 12px 28px; border-radius: 999px; border: none;
+  font-family: var(--font-mono); font-size: 0.85rem; font-weight: 700;
+  letter-spacing: 0.5px; cursor: pointer;
+  transition: all var(--ease);
+  box-shadow: 0 0 10px rgba(255,106,0,0.35), 0 0 24px rgba(255,106,0,0.15);
+  pointer-events: all; margin-top: 6px;
+}
+.quiz-submit-btn:hover {
+  box-shadow: var(--glow-lava);
+  transform: translateY(-2px) scale(1.02);
+}
+.quiz-submit-btn:active { transform: scale(0.97); }
+.quiz-submit-btn:disabled { opacity: 0.5; pointer-events: none; }
+
+/* Score result */
+.quiz-result-box {
+  display: none; margin-top: 20px;
+  background: var(--bg-raised); border: 1px solid rgba(198,255,0,0.2);
+  border-radius: var(--radius-lg); padding: 32px; text-align: center;
+  box-shadow: 0 0 0 1px rgba(198,255,0,0.05), inset 0 0 30px rgba(198,255,0,0.02);
+}
+.quiz-result-box.show { display: block; animation: pageIn 0.4s ease; }
+.score-big {
+  font-family: var(--font-head); font-size: 3.5rem; font-weight: 900;
+  color: var(--lime); line-height: 1;
+  text-shadow: 0 0 20px rgba(198,255,0,0.4);
+}
+.score-msg { font-size: 0.95rem; color: var(--text-muted); margin-top: 10px; }
+.score-retry {
+  display: inline-flex; align-items: center; gap: 8px;
+  margin-top: 20px; padding: 10px 24px;
+  background: transparent; border: 1px solid rgba(198,255,0,0.3);
+  border-radius: 999px; color: var(--lime); font-family: var(--font-mono);
+  font-size: 0.8rem; cursor: pointer; transition: all var(--ease);
+  pointer-events: all;
+}
+.score-retry:hover { background: rgba(198,255,0,0.07); box-shadow: var(--glow-lime); }
+
+/* ============================================================
+   TOOLTIP
+   ============================================================ */
+[data-tip] {
+  position: relative; cursor: help;
+  border-bottom: 1px dashed rgba(255,106,0,0.4);
+  color: var(--lava);
+}
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute; bottom: 130%; left: 50%; transform: translateX(-50%);
+  background: var(--bg-overlay); color: var(--text-primary);
+  font-family: var(--font-mono); font-size: 0.72rem;
+  padding: 7px 12px; border-radius: 8px;
+  border: 1px solid var(--border);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.2s;
+  z-index: 400; white-space: normal;
+  min-width: 180px; max-width: 260px; text-align: center;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+}
+[data-tip]:hover::after { opacity: 1; }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 900px) {
+  #sidebar { transform: translateX(-100%); }
+  #sidebar.mobile-open { transform: translateX(0); }
+  #main { margin-left: 0 !important; }
+  #hamburger { display: flex; }
+  .content-wrap { padding: 24px 20px; }
+  .unit-hero { padding: 28px 20px 20px; }
+  .hero { padding: 36px 24px; }
+  .hero-stats { gap: 22px; }
+  .formula-row { grid-template-columns: 1fr; }
+  .search-wrap { width: 150px; }
+  .search-wrap:focus-within { width: 180px; }
+  #search-results { right: 8px; left: 8px; width: auto; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     MOBILE SIDEBAR OVERLAY
+     ============================================================ -->
+<div id="sidebar-overlay" aria-hidden="true"></div>
+
+<!-- ============================================================
+     TOPBAR
+     ============================================================ -->
+<header id="topbar" role="banner">
+  <button class="logo" id="logo-btn" aria-label="Go to home">
+    NET<em>RIX</em>
+  </button>
+
+  <div class="topbar-right">
+    <!-- Search -->
+    <div class="search-wrap" role="search">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" id="search-input" placeholder="Search topics…" aria-label="Search topics" autocomplete="off">
+    </div>
+
+    <!-- Theme toggle -->
+    <button class="icon-btn" id="theme-btn" aria-label="Toggle theme" title="Toggle Theme">🌙</button>
+
+    <!-- Hamburger -->
+    <button class="icon-btn" id="hamburger" aria-label="Toggle menu" title="Menu">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path d="M3 6h18M3 12h18M3 18h18"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<!-- Search results dropdown -->
+<div id="search-results" role="listbox" aria-label="Search results"></div>
+
+<!-- ============================================================
+     SIDEBAR NAVIGATION
+     ============================================================ -->
+<nav id="sidebar" aria-label="Main navigation">
+  <div class="sidebar-label">Navigation</div>
+
+  <!-- HOME -->
+  <div class="nav-group">
+    <button class="nav-unit-btn" data-page="home" aria-label="Home">
+      <span>🏠 Home</span>
+    </button>
+  </div>
+
+  <!-- UNIT I -->
+  <div class="nav-group">
+    <button class="nav-unit-btn" data-page="unit1" data-toggle="u1-topics" aria-expanded="false">
+      <span>📡 Unit I — Networking Basics</span>
+      <span style="display:flex;align-items:center;gap:6px">
+        <span class="unit-badge-pill">U1</span>
+        <svg class="chevron" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+      </span>
+    </button>
+    <div class="nav-topics" id="u1-topics">
+      <button class="nav-topic-btn" data-page="unit1" data-scroll="osi">OSI Model</button>
+      <button class="nav-topic-btn" data-page="unit1" data-scroll="tcpip">TCP/IP Model</button>
+      <button class="nav-topic-btn" data-page="unit1" data-scroll="networks">LAN / WAN / MAN / PAN</button>
+      <button class="nav-topic-btn" data-page="unit1" data-scroll="topologies">Network Topologies</button>
+      <button class="nav-topic-btn" data-page="unit1" data-scroll="devices">Network Devices</button>
+      <button class="nav-topic-btn" data-page="unit1" data-scroll="ethernet1">Ethernet & Switching</button>
+      <button class="nav-topic-btn" data-page="unit1" data-scroll="wireless">WiMAX & 5G</button>
+      <button class="nav-topic-btn" data-page="unit1" data-scroll="performance">Performance Metrics</button>
+      <button class="nav-topic-btn" data-page="unit1" data-scroll="u1f">📐 Formulas</button>
+    </div>
+  </div>
+
+  <!-- UNIT II -->
+  <div class="nav-group">
+    <button class="nav-unit-btn" data-page="unit2" data-toggle="u2-topics" aria-expanded="false">
+      <span>🔗 Unit II — Data Link Layer</span>
+      <span style="display:flex;align-items:center;gap:6px">
+        <span class="unit-badge-pill">U2</span>
+        <svg class="chevron" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+      </span>
+    </button>
+    <div class="nav-topics" id="u2-topics">
+      <button class="nav-topic-btn" data-page="unit2" data-scroll="llc">LLC Sublayer</button>
+      <button class="nav-topic-btn" data-page="unit2" data-scroll="framing">Framing</button>
+      <button class="nav-topic-btn" data-page="unit2" data-scroll="errdet">Error Detection</button>
+      <button class="nav-topic-btn" data-page="unit2" data-scroll="hamming">Hamming Code</button>
+      <button class="nav-topic-btn" data-page="unit2" data-scroll="arq">ARQ Protocols</button>
+      <button class="nav-topic-btn" data-page="unit2" data-scroll="hdlc">HDLC & PPP</button>
+      <button class="nav-topic-btn" data-page="unit2" data-scroll="u2f">📐 Formulas</button>
+    </div>
+  </div>
+
+  <!-- UNIT III -->
+  <div class="nav-group">
+    <button class="nav-unit-btn" data-page="unit3" data-toggle="u3-topics" aria-expanded="false">
+      <span>📶 Unit III — MAC Layer</span>
+      <span style="display:flex;align-items:center;gap:6px">
+        <span class="unit-badge-pill">U3</span>
+        <svg class="chevron" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+      </span>
+    </button>
+    <div class="nav-topics" id="u3-topics">
+      <button class="nav-topic-btn" data-page="unit3" data-scroll="macintro">MAC Sublayer</button>
+      <button class="nav-topic-btn" data-page="unit3" data-scroll="tdmafdma">TDMA / FDMA</button>
+      <button class="nav-topic-btn" data-page="unit3" data-scroll="csmacd">CSMA/CD</button>
+      <button class="nav-topic-btn" data-page="unit3" data-scroll="csmaca">CSMA/CA</button>
+      <button class="nav-topic-btn" data-page="unit3" data-scroll="ieee">IEEE Standards</button>
+      <button class="nav-topic-btn" data-page="unit3" data-scroll="u3f">📐 Formulas</button>
+    </div>
+  </div>
+
+  <!-- UNIT IV -->
+  <div class="nav-group">
+    <button class="nav-unit-btn" data-page="unit4" data-toggle="u4-topics" aria-expanded="false">
+      <span>🌐 Unit IV — Network Layer</span>
+      <span style="display:flex;align-items:center;gap:6px">
+        <span class="unit-badge-pill">U4</span>
+        <svg class="chevron" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+      </span>
+    </button>
+    <div class="nav-topics" id="u4-topics">
+      <button class="nav-topic-btn" data-page="unit4" data-scroll="ipaddr">IP Addressing</button>
+      <button class="nav-topic-btn" data-page="unit4" data-scroll="subnet">Subnetting</button>
+      <button class="nav-topic-btn" data-page="unit4" data-scroll="routing">Routing Algorithms</button>
+      <button class="nav-topic-btn" data-page="unit4" data-scroll="rip">RIP / OSPF / BGP</button>
+      <button class="nav-topic-btn" data-page="unit4" data-scroll="qos">QoS</button>
+      <button class="nav-topic-btn" data-page="unit4" data-scroll="wireshark">Wireshark</button>
+      <button class="nav-topic-btn" data-page="unit4" data-scroll="u4f">📐 Formulas</button>
+    </div>
+  </div>
+
+  <!-- UNIT V -->
+  <div class="nav-group">
+    <button class="nav-unit-btn" data-page="unit5" data-toggle="u5-topics" aria-expanded="false">
+      <span>🚦 Unit V — Transport Layer</span>
+      <span style="display:flex;align-items:center;gap:6px">
+        <span class="unit-badge-pill">U5</span>
+        <svg class="chevron" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+      </span>
+    </button>
+    <div class="nav-topics" id="u5-topics">
+      <button class="nav-topic-btn" data-page="unit5" data-scroll="tcpudp">TCP vs UDP</button>
+      <button class="nav-topic-btn" data-page="unit5" data-scroll="ports">Port Numbers</button>
+      <button class="nav-topic-btn" data-page="unit5" data-scroll="congestion">Congestion Control</button>
+      <button class="nav-topic-btn" data-page="unit5" data-scroll="sliding">Sliding Window</button>
+      <button class="nav-topic-btn" data-page="unit5" data-scroll="vpn">VPN & Nmap</button>
+      <button class="nav-topic-btn" data-page="unit5" data-scroll="u5f">📐 Formulas</button>
+    </div>
+  </div>
+
+  <div class="nav-divider"></div>
+
+  <div class="nav-group">
+    <button class="nav-special-btn" data-page="formulas">
+      <div class="nav-dot" style="background:var(--amber)"></div>
+      📐 Formula Sheet
+    </button>
+    <button class="nav-special-btn" data-page="quiz">
+      <div class="nav-dot" style="background:var(--lime)"></div>
+      🎯 Unit Quizzes
+    </button>
+  </div>
+</nav>
+
+<!-- ============================================================
+     MAIN
+     ============================================================ -->
+<main id="main">
+
+<!-- ══════════════ HOME ══════════════ -->
+<section class="page active" id="page-home">
+  <div class="hero">
+    <div class="hero-content">
+      <div class="hero-tag"><span class="dot"></span>Complete Study Guide 2024</div>
+      <h1>Data Communication<br>&amp; <span class="accent-lava">Networking</span></h1>
+      <p class="hero-desc">A premium interactive learning platform covering all 5 units — OSI to TCP congestion control — with formulas, diagrams, simulations, and unit-wise quizzes.</p>
+      <div class="hero-stats">
+        <div class="h-stat"><span class="num">5</span><span class="lbl">Units</span></div>
+        <div class="h-stat"><span class="num">40+</span><span class="lbl">Topics</span></div>
+        <div class="h-stat"><span class="num">30+</span><span class="lbl">Formulas</span></div>
+        <div class="h-stat"><span class="num">50+</span><span class="lbl">Quiz Q&amp;A</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="content-wrap">
+    <div class="section-title">📚 Units Overview</div>
+    <div class="grid-3">
+      <div class="unit-card" data-goto="unit1">
+        <div class="u-num">Unit I</div>
+        <h3>Networking Basics</h3>
+        <p>OSI, TCP/IP, LAN/WAN/MAN, topologies, devices, Ethernet, 5G, performance metrics.</p>
+        <div class="tags"><span class="tag tag-lava">OSI</span><span class="tag tag-lava">TCP/IP</span><span class="tag tag-amber">WiMAX</span><span class="tag tag-lime">Ethernet</span></div>
+      </div>
+      <div class="unit-card" data-goto="unit2">
+        <div class="u-num">Unit II</div>
+        <h3>Data Link Layer</h3>
+        <p>Framing, error detection &amp; correction, Hamming code, ARQ, HDLC, PPP.</p>
+        <div class="tags"><span class="tag tag-mag">CRC</span><span class="tag tag-lava">Hamming</span><span class="tag tag-amber">ARQ</span><span class="tag tag-lime">HDLC</span></div>
+      </div>
+      <div class="unit-card" data-goto="unit3">
+        <div class="u-num">Unit III</div>
+        <h3>MAC Layer</h3>
+        <p>TDMA, FDMA, CSMA/CD, CSMA/CA, IEEE 802.x standards and Ethernet protocols.</p>
+        <div class="tags"><span class="tag tag-lava">CSMA/CD</span><span class="tag tag-lime">CSMA/CA</span><span class="tag tag-amber">IEEE 802.3</span></div>
+      </div>
+      <div class="unit-card" data-goto="unit4">
+        <div class="u-num">Unit IV</div>
+        <h3>Network Layer</h3>
+        <p>IP addressing, subnetting, routing algorithms (RIP, OSPF, BGP), QoS, Wireshark.</p>
+        <div class="tags"><span class="tag tag-lava">IPv4/IPv6</span><span class="tag tag-mag">OSPF</span><span class="tag tag-amber">BGP</span><span class="tag tag-lime">QoS</span></div>
+      </div>
+      <div class="unit-card" data-goto="unit5">
+        <div class="u-num">Unit V</div>
+        <h3>Transport Layer</h3>
+        <p>TCP/UDP, port numbers, congestion control, sliding window protocol, VPN, Nmap.</p>
+        <div class="tags"><span class="tag tag-lava">TCP</span><span class="tag tag-amber">UDP</span><span class="tag tag-lime">VPN</span><span class="tag tag-mag">Nmap</span></div>
+      </div>
+      <div class="unit-card" data-goto="formulas" style="border-color:rgba(255,170,0,0.2)">
+        <div class="u-num" style="color:var(--amber)">Quick Ref</div>
+        <h3>Formula Sheet</h3>
+        <p>All 30+ formulas with derivations and solved examples for last-minute revision.</p>
+        <div class="tags"><span class="tag tag-amber">Nyquist</span><span class="tag tag-amber">CRC</span><span class="tag tag-amber">Hamming</span><span class="tag tag-amber">RTT</span></div>
+      </div>
+    </div>
+    <div class="section-title lime" style="margin-top:40px">📖 References</div>
+    <div class="card"><p>Content based on: <strong style="color:var(--text-primary)">Forouzan — Data Communications &amp; Networking</strong> · <strong style="color:var(--text-primary)">Kurose &amp; Ross — Computer Networking: A Top-Down Approach</strong> · <strong style="color:var(--text-primary)">Tanenbaum — Computer Networks</strong></p></div>
+  </div>
+</section>
+
+
+<!-- ══════════════ UNIT I ══════════════ -->
+<section class="page" id="page-unit1">
+  <div class="unit-hero" data-roman="I">
+    <span class="unit-kicker">Unit I</span>
+    <h2>Networking Basics</h2>
+    <p>Fundamentals of data communication, network models, types, topologies, devices, and emerging wireless technologies.</p>
+  </div>
+  <div class="content-wrap">
+
+    <div id="osi" class="section-title">🏛️ OSI Reference Model</div>
+    <div class="card"><p>The <span data-tip="Open Systems Interconnection — ISO standard 7498 for network protocol design">OSI model</span> is a 7-layer conceptual framework standardizing network communication. Each layer serves the layer above and is served by the layer below. <em style="color:var(--text-muted)">(Forouzan Ch.1)</em></p></div>
+    <div class="diagram-wrap">
+      <h4>OSI Model — 7 Layers with PDU &amp; Protocols</h4>
+      <div style="max-width:720px;margin:0 auto">
+        <div class="osi-row ol7"><div class="osi-num">7</div><div class="osi-name ol7">📧 Application</div><div class="osi-desc ol7">HTTP, FTP, SMTP, DNS — end-user network services</div><div class="osi-pdu ol7">Data</div></div>
+        <div class="osi-row ol6"><div class="osi-num">6</div><div class="osi-name ol6">🎭 Presentation</div><div class="osi-desc ol6">Encryption, compression, translation (ASCII, JPEG, SSL/TLS)</div><div class="osi-pdu ol6">Data</div></div>
+        <div class="osi-row ol5"><div class="osi-num">5</div><div class="osi-name ol5">🤝 Session</div><div class="osi-desc ol5">Dialog control, session establishment, maintenance, teardown</div><div class="osi-pdu ol5">Data</div></div>
+        <div class="osi-row ol4"><div class="osi-num">4</div><div class="osi-name ol4">🚦 Transport</div><div class="osi-desc ol4">TCP/UDP — end-to-end delivery, flow control, error recovery</div><div class="osi-pdu ol4">Segment</div></div>
+        <div class="osi-row ol3"><div class="osi-num">3</div><div class="osi-name ol3">🌐 Network</div><div class="osi-desc ol3">IP, ICMP, ARP — logical addressing and routing</div><div class="osi-pdu ol3">Packet</div></div>
+        <div class="osi-row ol2"><div class="osi-num">2</div><div class="osi-name ol2">🔗 Data Link</div><div class="osi-desc ol2">Ethernet, PPP — MAC addressing, framing, error detection</div><div class="osi-pdu ol2">Frame</div></div>
+        <div class="osi-row ol1"><div class="osi-num">1</div><div class="osi-name ol1">⚡ Physical</div><div class="osi-desc ol1">Bits, cables, signals, hubs, repeaters, NIC hardware</div><div class="osi-pdu ol1">Bit</div></div>
+      </div>
+    </div>
+
+    <div id="tcpip" class="section-title">🌍 TCP/IP Model</div>
+    <div class="grid-2">
+      <div class="diagram-wrap">
+        <h4>TCP/IP vs OSI Mapping</h4>
+        <table class="data-table">
+          <tr><th>TCP/IP Layer</th><th>OSI Layers</th><th>Protocols</th></tr>
+          <tr><td><span class="tag tag-mag">Application</span></td><td>5, 6, 7</td><td>HTTP, FTP, DNS, SMTP</td></tr>
+          <tr><td><span class="tag tag-lime">Transport</span></td><td>4</td><td>TCP, UDP</td></tr>
+          <tr><td><span class="tag tag-amber">Internet</span></td><td>3</td><td>IP, ICMP, ARP, OSPF</td></tr>
+          <tr><td><span class="tag tag-lava">Network Access</span></td><td>1, 2</td><td>Ethernet, Wi-Fi, PPP</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3>OSI vs TCP/IP — Key Differences</h3>
+        <table class="data-table">
+          <tr><th>Feature</th><th>OSI</th><th>TCP/IP</th></tr>
+          <tr><td>Layers</td><td>7</td><td>4 or 5</td></tr>
+          <tr><td>Type</td><td>Reference model</td><td>Implemented</td></tr>
+          <tr><td>Protocol</td><td>Independent</td><td>Specific suite</td></tr>
+          <tr><td>Usage</td><td>Teaching/theory</td><td>Real Internet</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div id="networks" class="section-title">🗺️ Network Types</div>
+    <div class="grid-4">
+      <div class="card" style="border-top:2px solid var(--lava)"><h3>🏠 PAN</h3><p>Range: ~10 m<br>Bluetooth, ZigBee, IR<br><em style="color:var(--text-muted)">Phone ↔ Headset</em></p></div>
+      <div class="card" style="border-top:2px solid var(--lime)"><h3>🏢 LAN</h3><p>Range: ~1 km<br>Ethernet, Wi-Fi<br><em style="color:var(--text-muted)">Office network</em></p></div>
+      <div class="card" style="border-top:2px solid var(--amber)"><h3>🏙️ MAN</h3><p>Range: ~50 km<br>WiMAX, FDDI<br><em style="color:var(--text-muted)">City-wide ISP</em></p></div>
+      <div class="card" style="border-top:2px solid var(--magenta)"><h3>🌍 WAN</h3><p>Range: Global<br>SONET, Frame Relay<br><em style="color:var(--text-muted)">The Internet</em></p></div>
+    </div>
+
+    <div id="topologies" class="section-title">🔷 Network Topologies</div>
+    <div class="topology-grid">
+      <div class="topology-card">
+        <svg width="160" height="80" viewBox="0 0 160 80">
+          <line x1="10" y1="40" x2="150" y2="40" stroke="#FF6A00" stroke-width="2.5"/>
+          <line x1="30" y1="40" x2="30" y2="20" stroke="#9A8880" stroke-width="1.5"/>
+          <line x1="70" y1="40" x2="70" y2="20" stroke="#9A8880" stroke-width="1.5"/>
+          <line x1="110" y1="40" x2="110" y2="20" stroke="#9A8880" stroke-width="1.5"/>
+          <line x1="150" y1="40" x2="150" y2="20" stroke="#9A8880" stroke-width="1.5"/>
+          <circle cx="30" cy="15" r="8" fill="#1A0E0A" stroke="#FF6A00" stroke-width="2"/>
+          <circle cx="70" cy="15" r="8" fill="#1A0E0A" stroke="#FF6A00" stroke-width="2"/>
+          <circle cx="110" cy="15" r="8" fill="#1A0E0A" stroke="#FF6A00" stroke-width="2"/>
+          <circle cx="150" cy="15" r="8" fill="#1A0E0A" stroke="#FF6A00" stroke-width="2"/>
+          <rect x="5" y="36" width="8" height="8" fill="#FFAA00" rx="1"/>
+          <rect x="148" y="36" width="8" height="8" fill="#FFAA00" rx="1"/>
+        </svg>
+        <h4>Bus</h4><p>Single backbone. Cheap. Single point of failure.</p>
+      </div>
+      <div class="topology-card">
+        <svg width="160" height="100" viewBox="0 0 160 100">
+          <circle cx="80" cy="50" r="14" fill="#1A0E0A" stroke="#FFAA00" stroke-width="2.5"/>
+          <text x="80" y="54" fill="#FFAA00" font-size="7" text-anchor="middle" font-weight="bold">HUB</text>
+          <circle cx="80" cy="10" r="8" fill="#1A0E0A" stroke="#FF6A00" stroke-width="2"/>
+          <circle cx="80" cy="90" r="8" fill="#1A0E0A" stroke="#FF6A00" stroke-width="2"/>
+          <circle cx="30" cy="30" r="8" fill="#1A0E0A" stroke="#FF6A00" stroke-width="2"/>
+          <circle cx="130" cy="30" r="8" fill="#1A0E0A" stroke="#FF6A00" stroke-width="2"/>
+          <circle cx="30" cy="70" r="8" fill="#1A0E0A" stroke="#FF6A00" stroke-width="2"/>
+          <circle cx="130" cy="70" r="8" fill="#1A0E0A" stroke="#FF6A00" stroke-width="2"/>
+          <line x1="80" y1="36" x2="80" y2="18" stroke="#FF6A00" stroke-width="1.5"/>
+          <line x1="80" y1="64" x2="80" y2="82" stroke="#FF6A00" stroke-width="1.5"/>
+          <line x1="67" y1="42" x2="38" y2="32" stroke="#FF6A00" stroke-width="1.5"/>
+          <line x1="93" y1="42" x2="122" y2="32" stroke="#FF6A00" stroke-width="1.5"/>
+          <line x1="67" y1="58" x2="38" y2="68" stroke="#FF6A00" stroke-width="1.5"/>
+          <line x1="93" y1="58" x2="122" y2="68" stroke="#FF6A00" stroke-width="1.5"/>
+        </svg>
+        <h4>Star</h4><p>Central hub. Easy to manage. Hub = single failure point.</p>
+      </div>
+      <div class="topology-card">
+        <svg width="160" height="100" viewBox="0 0 160 100">
+          <circle cx="80" cy="16" r="8" fill="#1A0E0A" stroke="#C6FF00" stroke-width="2"/>
+          <circle cx="80" cy="84" r="8" fill="#1A0E0A" stroke="#C6FF00" stroke-width="2"/>
+          <circle cx="46" cy="33" r="8" fill="#1A0E0A" stroke="#C6FF00" stroke-width="2"/>
+          <circle cx="114" cy="33" r="8" fill="#1A0E0A" stroke="#C6FF00" stroke-width="2"/>
+          <circle cx="46" cy="67" r="8" fill="#1A0E0A" stroke="#C6FF00" stroke-width="2"/>
+          <circle cx="114" cy="67" r="8" fill="#1A0E0A" stroke="#C6FF00" stroke-width="2"/>
+          <line x1="80" y1="24" x2="54" y2="36" stroke="#C6FF00" stroke-width="1.5"/>
+          <line x1="54" y1="40" x2="54" y2="60" stroke="#C6FF00" stroke-width="1.5"/>
+          <line x1="54" y1="64" x2="80" y2="76" stroke="#C6FF00" stroke-width="1.5"/>
+          <line x1="80" y1="76" x2="106" y2="64" stroke="#C6FF00" stroke-width="1.5"/>
+          <line x1="106" y1="60" x2="106" y2="40" stroke="#C6FF00" stroke-width="1.5"/>
+          <line x1="106" y1="36" x2="80" y2="24" stroke="#C6FF00" stroke-width="1.5"/>
+        </svg>
+        <h4>Ring</h4><p>Token passing. Node failure breaks ring.</p>
+      </div>
+      <div class="topology-card">
+        <svg width="160" height="100" viewBox="0 0 160 100">
+          <circle cx="40" cy="25" r="9" fill="#1A0E0A" stroke="#34d399" stroke-width="2"/>
+          <circle cx="120" cy="25" r="9" fill="#1A0E0A" stroke="#34d399" stroke-width="2"/>
+          <circle cx="40" cy="75" r="9" fill="#1A0E0A" stroke="#34d399" stroke-width="2"/>
+          <circle cx="120" cy="75" r="9" fill="#1A0E0A" stroke="#34d399" stroke-width="2"/>
+          <circle cx="80" cy="50" r="9" fill="#1A0E0A" stroke="#34d399" stroke-width="2"/>
+          <line x1="49" y1="25" x2="111" y2="25" stroke="#34d399" stroke-width="1.5"/>
+          <line x1="40" y1="34" x2="40" y2="66" stroke="#34d399" stroke-width="1.5"/>
+          <line x1="120" y1="34" x2="120" y2="66" stroke="#34d399" stroke-width="1.5"/>
+          <line x1="49" y1="75" x2="111" y2="75" stroke="#34d399" stroke-width="1.5"/>
+          <line x1="47" y1="31" x2="73" y2="44" stroke="#34d399" stroke-width="1"/>
+          <line x1="113" y1="31" x2="87" y2="44" stroke="#34d399" stroke-width="1"/>
+          <line x1="73" y1="56" x2="47" y2="69" stroke="#34d399" stroke-width="1"/>
+          <line x1="87" y1="56" x2="113" y2="69" stroke="#34d399" stroke-width="1"/>
+        </svg>
+        <h4>Mesh</h4><p>Full/partial mesh. Highly reliable. Expensive.</p>
+      </div>
+      <div class="topology-card">
+        <svg width="160" height="100" viewBox="0 0 160 100">
+          <circle cx="80" cy="12" r="9" fill="#1A0E0A" stroke="#FF2E88" stroke-width="2"/>
+          <circle cx="40" cy="40" r="8" fill="#1A0E0A" stroke="#FF2E88" stroke-width="1.5"/>
+          <circle cx="120" cy="40" r="8" fill="#1A0E0A" stroke="#FF2E88" stroke-width="1.5"/>
+          <circle cx="20" cy="75" r="7" fill="#1A0E0A" stroke="#FF6A00" stroke-width="1.5"/>
+          <circle cx="55" cy="75" r="7" fill="#1A0E0A" stroke="#FF6A00" stroke-width="1.5"/>
+          <circle cx="100" cy="75" r="7" fill="#1A0E0A" stroke="#FF6A00" stroke-width="1.5"/>
+          <circle cx="140" cy="75" r="7" fill="#1A0E0A" stroke="#FF6A00" stroke-width="1.5"/>
+          <line x1="80" y1="21" x2="47" y2="33" stroke="#FF2E88" stroke-width="1.5"/>
+          <line x1="80" y1="21" x2="113" y2="33" stroke="#FF2E88" stroke-width="1.5"/>
+          <line x1="40" y1="48" x2="24" y2="68" stroke="#FF6A00" stroke-width="1.5"/>
+          <line x1="40" y1="48" x2="52" y2="68" stroke="#FF6A00" stroke-width="1.5"/>
+          <line x1="120" y1="48" x2="104" y2="68" stroke="#FF6A00" stroke-width="1.5"/>
+          <line x1="120" y1="48" x2="137" y2="68" stroke="#FF6A00" stroke-width="1.5"/>
+        </svg>
+        <h4>Tree</h4><p>Hierarchical star. Scalable. Root = critical.</p>
+      </div>
+      <div class="topology-card">
+        <svg width="160" height="100" viewBox="0 0 160 100">
+          <circle cx="80" cy="50" r="12" fill="#1A0E0A" stroke="#FFAA00" stroke-width="2"/>
+          <text x="80" y="54" fill="#FFAA00" font-size="7" text-anchor="middle" font-weight="bold">SW</text>
+          <circle cx="20" cy="50" r="8" fill="#1A0E0A" stroke="#FF6A00" stroke-width="1.5"/>
+          <circle cx="140" cy="50" r="8" fill="#1A0E0A" stroke="#FF6A00" stroke-width="1.5"/>
+          <circle cx="50" cy="15" r="8" fill="#1A0E0A" stroke="#C6FF00" stroke-width="1.5"/>
+          <circle cx="110" cy="15" r="8" fill="#1A0E0A" stroke="#C6FF00" stroke-width="1.5"/>
+          <circle cx="50" cy="85" r="8" fill="#1A0E0A" stroke="#FF2E88" stroke-width="1.5"/>
+          <circle cx="110" cy="85" r="8" fill="#1A0E0A" stroke="#FF2E88" stroke-width="1.5"/>
+          <line x1="68" y1="50" x2="28" y2="50" stroke="#FF6A00" stroke-width="1.5"/>
+          <line x1="92" y1="50" x2="132" y2="50" stroke="#FF6A00" stroke-width="1.5"/>
+          <line x1="72" y1="40" x2="57" y2="21" stroke="#C6FF00" stroke-width="1.5"/>
+          <line x1="88" y1="40" x2="103" y2="21" stroke="#C6FF00" stroke-width="1.5"/>
+          <line x1="72" y1="60" x2="57" y2="79" stroke="#FF2E88" stroke-width="1.5"/>
+          <line x1="88" y1="60" x2="103" y2="79" stroke="#FF2E88" stroke-width="1.5"/>
+        </svg>
+        <h4>Hybrid</h4><p>Combination topology. Flexible, scalable for large orgs.</p>
+      </div>
+    </div>
+
+    <div id="devices" class="section-title">🖥️ Network Devices</div>
+    <div class="grid-2">
+      <div class="accordion"><div class="accordion-header"><h4>🔁 Hub vs Switch</h4><div class="acc-chevron">+</div></div><div class="accordion-body"><div class="acc-content">
+        <table class="data-table">
+          <tr><th>Feature</th><th>Hub (L1)</th><th>Switch (L2)</th></tr>
+          <tr><td>Intelligence</td><td>Dumb — broadcasts all</td><td>Smart — unicast to MAC</td></tr>
+          <tr><td>Collision</td><td>One shared domain</td><td>Per-port domain</td></tr>
+          <tr><td>Bandwidth</td><td>Shared</td><td>Dedicated per port</td></tr>
+        </table>
+      </div></div></div>
+      <div class="accordion"><div class="accordion-header"><h4>🌐 Router vs Gateway</h4><div class="acc-chevron">+</div></div><div class="accordion-body"><div class="acc-content">
+        <table class="data-table">
+          <tr><th>Feature</th><th>Router (L3)</th><th>Gateway (All)</th></tr>
+          <tr><td>Function</td><td>Routes packets via IP</td><td>Protocol translation</td></tr>
+          <tr><td>Addressing</td><td>IP-based forwarding</td><td>Cross-protocol</td></tr>
+        </table>
+      </div></div></div>
+    </div>
+
+    <div id="ethernet1" class="section-title">⚡ Ethernet &amp; Frame Format</div>
+    <div class="accordion"><div class="accordion-header"><h4>📌 Ethernet Frame Format (IEEE 802.3)</h4><div class="acc-chevron">+</div></div><div class="accordion-body"><div class="acc-content">
+      <div class="flow" style="gap:2px;flex-wrap:wrap">
+        <div class="flow-box"><strong>Preamble</strong><span>7 B</span></div><div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>SFD</strong><span>1 B</span></div><div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>Dest MAC</strong><span>6 B</span></div><div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>Src MAC</strong><span>6 B</span></div><div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>Type/Len</strong><span>2 B</span></div><div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>Data+Pad</strong><span>46–1500 B</span></div><div class="flow-arrow">→</div>
+        <div class="flow-box"><strong>FCS</strong><span>4 B</span></div>
+      </div>
+      <p style="margin-top:12px">Minimum frame = 64 bytes (collision detection). Maximum = 1518 bytes (MTU).</p>
+    </div></div></div>
+
+    <div id="wireless" class="section-title">📡 WiMAX &amp; 5G</div>
+    <div class="grid-2">
+      <div class="card"><h3>📡 WiMAX (IEEE 802.16)</h3><ul><li>Range up to 50 km (fixed), 5–15 km (mobile)</li><li>Speed: up to 70 Mbps; Freq: 2–66 GHz</li><li>Uses OFDM, AES-128 security</li><li>Use case: Last-mile broadband, MAN</li></ul></div>
+      <div class="card"><h3>📱 5G Networks (IMT-2020)</h3><ul><li>Peak speed: 20 Gbps down / 10 Gbps up</li><li>Latency: &lt;1 ms ultra-low</li><li>Freq: Sub-6GHz + mmWave (24–100 GHz)</li><li>Massive MIMO, beamforming, OFDMA</li><li>Network slicing for multiple virtual networks</li></ul></div>
+    </div>
+
+    <div id="performance" class="section-title">📊 Performance Metrics</div>
+    <div class="grid-3">
+      <div class="card"><h3>Bandwidth</h3><p>Max data rate a channel supports. Measured in bps. Theoretical maximum.</p><span class="tag tag-lava">bits/second</span></div>
+      <div class="card"><h3>Throughput</h3><p>Actual data successfully delivered. Always ≤ Bandwidth. Affected by errors &amp; congestion.</p><span class="tag tag-lime">Actual rate</span></div>
+      <div class="card"><h3>Latency</h3><p>Time from source to destination. = Propagation + Transmission + Queuing + Processing.</p><span class="tag tag-mag">milliseconds</span></div>
+    </div>
+
+    <!-- UNIT I FORMULAS -->
+    <div id="u1f" class="section-title lime">📐 Unit I — Formulas</div>
+    <div class="formula-box"><div class="formula-name">Nyquist Theorem — Noiseless Channel</div><p>\[ C = 2 \times B \times \log_2 M \]</p><div class="formula-desc">B = Bandwidth (Hz), M = number of signal levels, C = Max bit rate (bps)</div></div>
+    <div class="example-box"><div class="ex-label">📘 Example</div><p>B = 3000 Hz, M = 8 levels → C = 2 × 3000 × log₂8 = 2 × 3000 × 3 = <strong>18,000 bps</strong></p></div>
+    <div class="formula-box"><div class="formula-name">Shannon's Theorem — Noisy Channel</div><p>\[ C = B \times \log_2(1 + \text{SNR}) \]</p><div class="formula-desc">SNR = Signal-to-Noise Ratio (linear, not dB)</div></div>
+    <div class="example-box"><div class="ex-label">📘 Example</div><p>B = 1 MHz, SNR = 1023 → C = 10⁶ × log₂(1024) = 10⁶ × 10 = <strong>10 Mbps</strong></p></div>
+    <div class="formula-box"><div class="formula-name">Transmission Delay</div><p>\[ t_t = \dfrac{L}{B} \]</p><div class="formula-desc">L = Packet length (bits), B = Bandwidth (bps)</div></div>
+    <div class="formula-box"><div class="formula-name">Propagation Delay</div><p>\[ t_p = \dfrac{D}{V} \]</p><div class="formula-desc">D = Distance (m), V = Propagation speed (~2×10⁸ m/s in copper, 3×10⁸ in fiber)</div></div>
+    <div class="formula-box"><div class="formula-name">Bandwidth-Delay Product</div><p>\[ \text{BDP} = B \times t_p \]</p><div class="formula-desc">Volume of bits in transit in the network. Optimal buffer/window size = BDP bits.</div></div>
+    <div class="example-box"><div class="ex-label">📘 Example</div><p>B = 1 Gbps, tₚ = 10 ms → BDP = 10⁹ × 0.01 = <strong>10⁷ bits = 10 Mb</strong></p></div>
+
+  </div>
+</section>
+
+
+<!-- ══════════════ UNIT II ══════════════ -->
+<section class="page" id="page-unit2">
+  <div class="unit-hero" data-roman="II">
+    <span class="unit-kicker">Unit II</span>
+    <h2>Data Link Layer</h2>
+    <p>Framing, error detection &amp; correction (Hamming, CRC), ARQ protocols, and WAN protocols.</p>
+  </div>
+  <div class="content-wrap">
+
+    <div id="llc" class="section-title">🔗 DLL Sublayers</div>
+    <div class="grid-2">
+      <div class="card" style="border-top:2px solid var(--lava)"><h3>LLC — Logical Link Control (IEEE 802.2)</h3><p>Upper sublayer. Provides multiplexing (SAP fields), flow control, and error control between DLL entities. Protocol-independent.</p></div>
+      <div class="card" style="border-top:2px solid var(--magenta)"><h3>MAC — Medium Access Control</h3><p>Lower sublayer. Handles channel access, physical (MAC) addressing, frame delimiting, collision detection, and FCS/CRC error detection.</p></div>
+    </div>
+
+    <div id="framing" class="section-title">📦 Framing Methods</div>
+    <div class="accordion"><div class="accordion-header"><h4>1. Fixed-Size Framing</h4><div class="acc-chevron">+</div></div><div class="accordion-body"><div class="acc-content"><p>Each frame has a fixed length. Used in ATM (53-byte cells = 5-byte header + 48-byte payload). No delimiter needed. Wastes bandwidth for small payloads.</p></div></div></div>
+    <div class="accordion"><div class="accordion-header"><h4>2. Byte Stuffing (Character Stuffing)</h4><div class="acc-chevron">+</div></div><div class="accordion-body"><div class="acc-content"><p>FLAG byte (0x7E) marks frame boundaries. If FLAG appears in data → ESC + FLAG. If ESC appears in data → ESC + ESC. Used in PPP.</p><div class="note"><strong>Rule:</strong> FLAG → ESC + FLAG | ESC → ESC + ESC (receiver strips first ESC)</div></div></div></div>
+    <div class="accordion"><div class="accordion-header"><h4>3. Bit Stuffing</h4><div class="acc-chevron">+</div></div><div class="accordion-body"><div class="acc-content"><p>Frame delimiter = <code>01111110</code> (flag). After any <strong>5 consecutive 1-bits</strong> in data, sender inserts a 0. Receiver removes the 0 after 5 ones. Used in HDLC.</p><div class="example-box"><div class="ex-label">📘 Example</div><p>Data: 0 1 1 1 1 1 1 0 → Stuffed: 0 1 1 1 1 1 <span style="color:var(--amber)">0</span> 1 0</p></div></div></div></div>
+
+    <div id="errdet" class="section-title">🔍 Error Detection &amp; Correction</div>
+    <div class="grid-3">
+      <div class="card"><h3>Parity Check</h3><p><strong>Even parity:</strong> Append bit so total 1s is even.<br><strong>2D Parity:</strong> Row + column parity. Can detect burst errors ≤ 4 bits and correct single-bit errors.</p></div>
+      <div class="card"><h3>Checksum</h3><p>Data split into segments. Sum all in 1's complement. Complement result = checksum. Receiver: add all including checksum; all-ones = no error.</p></div>
+      <div class="card"><h3>CRC — Cyclic Redundancy Check</h3><p>Message treated as polynomial, divided by generator G(x). Remainder = CRC bits appended to frame. Receiver divides: remainder 0 = no error. Detects all burst errors ≤ r bits (r = degree of G).</p></div>
+    </div>
+
+    <div id="hamming" class="section-title">🧮 Hamming Code</div>
+    <div class="card"><p><span data-tip="Richard Hamming (1950) — detects 2-bit errors, corrects 1-bit errors">Hamming code</span> inserts parity bits at power-of-2 positions (1, 2, 4, 8, …). It can detect up to 2 errors and correct 1 error in a codeword.</p></div>
+    <div class="formula-box"><div class="formula-name">Minimum Parity Bits Required</div><p>\[ 2^r \geq m + r + 1 \]</p><div class="formula-desc">r = number of parity bits needed, m = number of data bits</div></div>
+    <div class="example-box"><div class="ex-label">📘 Hamming(7,4) — Data: 1011</div><p>m = 4 data bits. Need r: 2^r ≥ 4+r+1 → r = 3 (2³=8 ≥ 8). Parity bits at positions 1,2,4; data bits at 3,5,6,7.</p></div>
+    <div class="diagram-wrap">
+      <h4>Hamming Code Bit Positions — Hamming(7,4)</h4>
+      <div class="hamming-grid">
+        <div class="hbit hbit-p">P1<span class="hbit-pos">Pos 1</span></div>
+        <div class="hbit hbit-p">P2<span class="hbit-pos">Pos 2</span></div>
+        <div class="hbit hbit-d">D1<span class="hbit-pos">Pos 3</span></div>
+        <div class="hbit hbit-p">P4<span class="hbit-pos">Pos 4</span></div>
+        <div class="hbit hbit-d">D2<span class="hbit-pos">Pos 5</span></div>
+        <div class="hbit hbit-d">D3<span class="hbit-pos">Pos 6</span></div>
+        <div class="hbit hbit-d">D4<span class="hbit-pos">Pos 7</span></div>
+      </div>
+      <p style="font-size:0.78rem;color:var(--text-faint);margin-top:10px"><span style="color:var(--magenta)">■ Parity bits</span> &nbsp;·&nbsp; <span style="color:var(--lava)">■ Data bits</span></p>
+    </div>
+    <div class="note"><strong>Coverage:</strong> P1 covers bits 1,3,5,7 · P2 covers 2,3,6,7 · P4 covers 4,5,6,7</div>
+
+    <div id="arq" class="section-title">↩️ ARQ Protocols</div>
+    <table class="data-table">
+      <tr><th>Protocol</th><th>Sender Window</th><th>Receiver Window</th><th>On Error</th><th>Efficiency</th></tr>
+      <tr><td><strong>Stop-and-Wait</strong></td><td>1</td><td>1</td><td>Retransmit 1 frame</td><td>Low — idle waiting</td></tr>
+      <tr><td><strong>Go-Back-N</strong></td><td>2ⁿ⁻¹</td><td>1</td><td>Retransmit from error</td><td>Medium</td></tr>
+      <tr><td><strong>Selective Repeat</strong></td><td>2ⁿ⁻¹</td><td>2ⁿ⁻¹</td><td>Retransmit error only</td><td>High — complex</td></tr>
+    </table>
+
+    <div id="hdlc" class="section-title">🔒 HDLC &amp; PPP</div>
+    <div class="grid-2">
+      <div class="card"><h3>HDLC</h3><ul><li>Bit-oriented, synchronous DL protocol</li><li>Bit stuffing for framing (flag: 01111110)</li><li>Modes: NRM, ARM, ABM (balanced)</li><li>Frame types: I-frame, S-frame, U-frame</li><li>Supports GBN and SR ARQ</li></ul></div>
+      <div class="card"><h3>PPP</h3><ul><li>Layer 2 protocol for serial/WAN links</li><li>Byte-stuffed framing (flag: 0x7E)</li><li>LCP: Link Control (establish/configure)</li><li>NCP: Network Control (L3 configuration)</li><li>Auth: PAP and CHAP</li><li>PPPoE: PPP over Ethernet (DSL)</li></ul></div>
+    </div>
+
+    <!-- UNIT II FORMULAS -->
+    <div id="u2f" class="section-title lime">📐 Unit II — Formulas</div>
+    <div class="formula-box"><div class="formula-name">Stop-and-Wait Efficiency</div><p>\[ \eta = \frac{1}{1 + 2a} \quad \text{where} \quad a = \frac{t_p}{t_t} \]</p><div class="formula-desc">a = ratio of propagation to transmission delay. Higher a = lower efficiency.</div></div>
+    <div class="example-box"><div class="ex-label">📘 Example</div><p>tₜ = 1 ms, tₚ = 0.5 ms → a = 0.5 → η = 1/(1+1) = <strong>50%</strong></p></div>
+    <div class="formula-box"><div class="formula-name">Sliding Window Efficiency</div><p>\[ \eta = \begin{cases} 1 & W \geq 1 + 2a \\ \dfrac{W}{1 + 2a} & W < 1 + 2a \end{cases} \]</p><div class="formula-desc">W = window size. Optimal W = 1+2a gives 100% channel utilization.</div></div>
+    <div class="formula-box"><div class="formula-name">GBN and SR Window Limits</div><p>\[ W_{GBN} \leq 2^n - 1 \qquad W_{SR} \leq 2^{n-1} \]</p><div class="formula-desc">n = number of sequence number bits. SR needs larger buffer (both sides).</div></div>
+    <div class="formula-box"><div class="formula-name">Hamming Distance for Error Correction</div><p>\[ d_{min} \geq 2t + 1 \]</p><div class="formula-desc">Minimum distance to correct t errors. For detect d: d_min ≥ d+1.</div></div>
+
+  </div>
+</section>
+
+
+<!-- ══════════════ UNIT III ══════════════ -->
+<section class="page" id="page-unit3">
+  <div class="unit-hero" data-roman="III">
+    <span class="unit-kicker">Unit III</span>
+    <h2>MAC Layer</h2>
+    <p>Medium access control, channel allocation, ALOHA, CSMA/CD, CSMA/CA, and IEEE 802 standards.</p>
+  </div>
+  <div class="content-wrap">
+
+    <div id="macintro" class="section-title">📶 MAC Protocols Overview</div>
+    <div class="grid-3">
+      <div class="card" style="border-top:2px solid var(--lava)"><h3>Channel Partitioning</h3><p>TDMA, FDMA, CDMA — divide channel into fixed, non-overlapping pieces. No collisions, but wasteful with light loads.</p></div>
+      <div class="card" style="border-top:2px solid var(--amber)"><h3>Random Access</h3><p>ALOHA, CSMA, CSMA/CD, CSMA/CA — transmit on demand; handle or avoid collisions through backoff algorithms.</p></div>
+      <div class="card" style="border-top:2px solid var(--lime)"><h3>Taking Turns</h3><p>Token Ring, Token Bus, Polling — controlled channel access guaranteeing fairness and collision-free operation.</p></div>
+    </div>
+
+    <div id="tdmafdma" class="section-title">📊 TDMA / FDMA / CDMA</div>
+    <div class="accordion"><div class="accordion-header"><h4>🕐 TDMA — Time Division Multiple Access</h4><div class="acc-chevron">+</div></div><div class="accordion-body"><div class="acc-content">
+      <p>Channel divided into <strong>time slots</strong>. Each node gets a recurring slot. No collision possible. Wasted if node has nothing to send. Used in 2G (GSM).</p>
+    </div></div></div>
+    <div class="accordion"><div class="accordion-header"><h4>📻 FDMA — Frequency Division Multiple Access</h4><div class="acc-chevron">+</div></div><div class="accordion-body"><div class="acc-content">
+      <p>Bandwidth split into frequency sub-bands. Each node gets a dedicated band. Guard bands prevent interference. Used in 1G (AMPS) and FM radio. Simple but inflexible.</p>
+    </div></div></div>
+    <div class="accordion"><div class="accordion-header"><h4>📡 CDMA — Code Division Multiple Access</h4><div class="acc-chevron">+</div></div><div class="accordion-body"><div class="acc-content">
+      <p>All nodes share same frequency and time simultaneously. Each node uses a unique <strong>chipping code</strong> (orthogonal spreading sequence). Used in 3G (WCDMA, CDMA2000).</p>
+      <div class="tip"><strong>Advantage:</strong> N nodes transmit simultaneously; codes maintain orthogonality. Inherent security from spread-spectrum nature.</div>
+    </div></div></div>
+
+    <div id="csmacd" class="section-title">💥 CSMA/CD</div>
+    <div class="card"><p>Used in wired Ethernet (IEEE 802.3). Steps: <strong>1)</strong> Listen before transmit · <strong>2)</strong> If channel idle → transmit · <strong>3)</strong> While transmitting, detect collisions · <strong>4)</strong> Collision → jam signal (32 bits) + Binary Exponential Backoff · <strong>5)</strong> After 16 failures → abort.</p></div>
+
+    <!-- CSMA/CD Simulation -->
+    <div class="sim-wrap">
+      <div class="sim-head">
+        <h4>🔴 CSMA/CD Interactive Simulation</h4>
+        <div class="sim-controls">
+          <button class="sim-btn primary" id="csmacd-start">▶ Start</button>
+          <button class="sim-btn" id="csmacd-reset">↺ Reset</button>
+        </div>
+      </div>
+      <div class="sim-body">
+        <canvas id="csma-canvas" height="180" style="width:100%;border-radius:8px"></canvas>
+        <div class="sim-log" id="csmacd-log">Click ▶ Start to begin simulation</div>
+      </div>
+    </div>
+
+    <div id="csmaca" class="section-title">📶 CSMA/CA</div>
+    <div class="grid-2">
+      <div class="card"><h3>Why not CSMA/CD in wireless?</h3><p>A wireless node cannot detect collisions while transmitting — the transmitted signal overwhelms the received signal. So we <em>avoid</em> collisions instead of detecting them.</p></div>
+      <div class="card"><h3>CSMA/CA Procedure</h3><ul><li>Sense channel; if idle for DIFS → transmit</li><li>If busy → wait DIFS + random backoff slot</li><li>Optional RTS/CTS to solve hidden node</li><li>Receiver sends ACK after SIFS</li></ul></div>
+    </div>
+    <div class="note"><strong>Hidden Node Problem:</strong> A can't hear C; both transmit to B → collision at B. RTS/CTS exchange reserves the medium.</div>
+
+    <div id="ieee" class="section-title">📋 IEEE 802 Standards</div>
+    <table class="data-table">
+      <tr><th>Standard</th><th>Name</th><th>Technology</th><th>Speed</th></tr>
+      <tr><td><span class="tag tag-lava">802.3</span></td><td>Ethernet</td><td>CSMA/CD, wired</td><td>10 Mbps–400 Gbps</td></tr>
+      <tr><td><span class="tag tag-lime">802.11 a/b/g/n/ac/ax</span></td><td>Wi-Fi</td><td>CSMA/CA, wireless</td><td>11 Mbps–9.6 Gbps</td></tr>
+      <tr><td><span class="tag tag-amber">802.15.1</span></td><td>Bluetooth</td><td>FHSS, PAN</td><td>1–3 Mbps</td></tr>
+      <tr><td><span class="tag tag-muted">802.15.4</span></td><td>ZigBee</td><td>Mesh IoT</td><td>250 kbps</td></tr>
+      <tr><td><span class="tag tag-mag">802.16</span></td><td>WiMAX</td><td>OFDMA, MAN</td><td>70 Mbps</td></tr>
+      <tr><td><span class="tag tag-lava">802.1Q</span></td><td>VLAN</td><td>Virtual LAN tagging</td><td>—</td></tr>
+    </table>
+
+    <div id="u3f" class="section-title lime">📐 Unit III — Formulas</div>
+    <div class="formula-box"><div class="formula-name">Pure ALOHA Throughput</div><p>\[ S = G \cdot e^{-2G} \quad \Rightarrow S_{max} = \frac{1}{2e} \approx 18.4\% \text{ at } G=0.5 \]</p><div class="formula-desc">G = offered load (frames/slot), vulnerable period = 2t₀</div></div>
+    <div class="formula-box"><div class="formula-name">Slotted ALOHA Throughput</div><p>\[ S = G \cdot e^{-G} \quad \Rightarrow S_{max} = \frac{1}{e} \approx 36.8\% \text{ at } G=1 \]</p><div class="formula-desc">Vulnerable period halved to t₀. Nodes sync to slot boundaries.</div></div>
+    <div class="formula-box"><div class="formula-name">CSMA/CD — Minimum Frame Size</div><p>\[ L_{min} = 2 \times t_p \times B \]</p><div class="formula-desc">Frame must be long enough for sender to detect collision before finishing transmission. Ethernet: 512 bits = 64 bytes.</div></div>
+    <div class="example-box"><div class="ex-label">📘 Ethernet 10BASE-T</div><p>B = 10 Mbps, max cable = 2500 m, V = 2×10⁸ m/s<br>tₚ = 12.5 μs → L_min = 2 × 12.5×10⁻⁶ × 10×10⁶ = <strong>250 bits; Ethernet rounds up to 512 bits</strong></p></div>
+
+  </div>
+</section>
+
+
+<!-- ══════════════ UNIT IV ══════════════ -->
+<section class="page" id="page-unit4">
+  <div class="unit-hero" data-roman="IV">
+    <span class="unit-kicker">Unit IV</span>
+    <h2>Network Layer</h2>
+    <p>IP addressing, subnetting, routing algorithms, routing protocols, QoS, and packet analysis.</p>
+  </div>
+  <div class="content-wrap">
+
+    <div id="ipaddr" class="section-title">🌐 IP Addressing</div>
+    <div class="accordion"><div class="accordion-header"><h4>IPv4 Addressing &amp; Classes</h4><div class="acc-chevron">+</div></div><div class="accordion-body"><div class="acc-content">
+      <table class="data-table">
+        <tr><th>Class</th><th>1st Octet</th><th>Default Mask</th><th>Networks</th><th>Hosts/Net</th></tr>
+        <tr><td><span class="tag tag-lava">A</span></td><td>1–126</td><td>255.0.0.0 (/8)</td><td>126</td><td>16,777,214</td></tr>
+        <tr><td><span class="tag tag-lime">B</span></td><td>128–191</td><td>255.255.0.0 (/16)</td><td>16,384</td><td>65,534</td></tr>
+        <tr><td><span class="tag tag-amber">C</span></td><td>192–223</td><td>255.255.255.0 (/24)</td><td>2,097,152</td><td>254</td></tr>
+        <tr><td><span class="tag tag-mag">D</span></td><td>224–239</td><td>—</td><td colspan="2">Multicast</td></tr>
+        <tr><td><span class="tag tag-muted">E</span></td><td>240–255</td><td>—</td><td colspan="2">Reserved/Research</td></tr>
+      </table>
+      <div class="tip"><strong>Private Ranges (RFC 1918):</strong> 10.x.x.x (Class A) · 172.16–31.x.x (B) · 192.168.x.x (C)</div>
+    </div></div></div>
+    <div class="accordion"><div class="accordion-header"><h4>IPv6 Addressing</h4><div class="acc-chevron">+</div></div><div class="accordion-body"><div class="acc-content">
+      <p>128-bit addresses in hex separated by colons: <code>2001:0db8:85a3::8a2e:0370:7334</code></p>
+      <ul><li>Address space: 2¹²⁸ ≈ 3.4×10³⁸</li><li>:: compresses consecutive zero groups</li><li>Fixed 40-byte header; no fragmentation at routers</li><li>Built-in IPsec; SLAAC auto-configuration</li><li>No broadcast — uses multicast and anycast</li></ul>
+    </div></div></div>
+
+    <div id="subnet" class="section-title">✂️ Subnetting &amp; CIDR</div>
+    <div class="formula-box"><div class="formula-name">Subnet Calculations</div><p>\[ \text{Subnets} = 2^s \qquad \text{Hosts/subnet} = 2^h - 2 \]</p><div class="formula-desc">s = subnet bits borrowed, h = remaining host bits. −2 for network and broadcast addresses.</div></div>
+    <div class="example-box"><div class="ex-label">📘 VLSM Example</div><p>192.168.1.0/24 → split to /26:<br>
+    s = 2 bits → 2² = <strong>4 subnets</strong>; h = 6 bits → 2⁶−2 = <strong>62 hosts each</strong></p>
+    <div class="ip-vis" style="margin-top:10px">
+      <div class="ip-oct ip-net">192</div><div class="ip-dot">.</div>
+      <div class="ip-oct ip-net">168</div><div class="ip-dot">.</div>
+      <div class="ip-oct ip-net">1</div><div class="ip-dot">.</div>
+      <div class="ip-oct ip-host">0/26</div>
+    </div>
+    <p style="font-size:0.78rem;color:var(--text-faint)"><span style="color:var(--lava)">■ Network</span> &nbsp;·&nbsp; <span style="color:var(--lime)">■ Host</span></p>
+    </div>
+
+    <div id="routing" class="section-title">🗺️ Routing Algorithms</div>
+    <div class="grid-2">
+      <div class="card"><h3>🔢 Dijkstra's Algorithm (Link State)</h3><p>Builds complete topology via LSP flooding. Computes shortest path tree from source. O(n²) complexity. Used by <strong>OSPF</strong>.</p><ol style="margin-left:18px;margin-top:10px;line-height:2;font-size:0.85rem;color:var(--text-body)"><li>dist[src]=0; all others=∞</li><li>Extract minimum-distance unvisited node</li><li>Update neighbors' distances</li><li>Repeat until all nodes visited</li></ol></div>
+      <div class="card"><h3>🔄 Bellman-Ford (Distance Vector)</h3><p>Routers maintain distance vectors, sharing with neighbors periodically. Converges over iterations. O(VE) complexity. Used by <strong>RIP</strong>.</p><div class="note"><strong>Count-to-Infinity:</strong> Routing loops increment hop counts without bound. Fix: split horizon, poison reverse, route poisoning.</div></div>
+    </div>
+
+    <div id="rip" class="section-title">📡 RIP / OSPF / BGP</div>
+    <table class="data-table">
+      <tr><th>Feature</th><th>RIP</th><th>OSPF</th><th>BGP</th></tr>
+      <tr><td>Algorithm</td><td>Bellman-Ford</td><td>Dijkstra's SPF</td><td>Path Vector / Policy</td></tr>
+      <tr><td>Metric</td><td>Hop count (max 15)</td><td>Cost (BW-based)</td><td>AS_PATH, MED, LocalPref</td></tr>
+      <tr><td>Scope</td><td>IGP — small nets</td><td>IGP — large enterprise</td><td>EGP — Internet</td></tr>
+      <tr><td>Convergence</td><td>Slow (minutes)</td><td>Fast (seconds)</td><td>Slow but policy-stable</td></tr>
+      <tr><td>Update</td><td>Periodic every 30s</td><td>Event-triggered</td><td>Incremental</td></tr>
+      <tr><td>Standard</td><td>RFC 2453</td><td>RFC 2328 (v2)</td><td>RFC 4271 (v4)</td></tr>
+    </table>
+
+    <div id="qos" class="section-title">⚡ Quality of Service</div>
+    <div class="grid-2">
+      <div class="card"><h3>QoS Parameters</h3><ul><li><strong>Bandwidth:</strong> Guaranteed minimum rate</li><li><strong>Delay:</strong> End-to-end latency bound</li><li><strong>Jitter:</strong> Delay variation bound</li><li><strong>Packet Loss:</strong> Max acceptable loss %</li></ul></div>
+      <div class="card"><h3>QoS Techniques</h3><ul><li><strong>DiffServ/DSCP:</strong> 6-bit IP field for priority marking</li><li><strong>IntServ/RSVP:</strong> Per-flow reservation</li><li><strong>Traffic Shaping:</strong> Token bucket, Leaky bucket</li><li><strong>Scheduling:</strong> WFQ, Priority Queuing, CBWFQ</li></ul></div>
+    </div>
+
+    <div id="wireshark" class="section-title">🦈 Wireshark</div>
+    <div class="grid-2">
+      <div class="card"><h3>Key Display Filters</h3><ul>
+        <li><code>ip.addr == 192.168.1.1</code> — Filter by IP</li>
+        <li><code>tcp.port == 80</code> — Filter by port</li>
+        <li><code>http</code> — HTTP traffic only</li>
+        <li><code>tcp.flags.syn == 1</code> — TCP SYN packets</li>
+        <li><code>dns</code> — DNS queries &amp; responses</li>
+      </ul></div>
+      <div class="card"><h3>Use Cases</h3><ul><li>Protocol analysis and education</li><li>Network troubleshooting</li><li>Security incident investigation</li><li>Observe actual 3-way handshake</li></ul></div>
+    </div>
+
+    <div id="u4f" class="section-title lime">📐 Unit IV — Formulas</div>
+    <div class="formula-box"><div class="formula-name">Hosts Per Subnet</div><p>\[ H = 2^h - 2 \]</p><div class="formula-desc">h = host bits remaining after prefix. −2 for network (all 0s) and broadcast (all 1s) addresses.</div></div>
+    <div class="formula-box"><div class="formula-name">Block Size / Subnet Increment</div><p>\[ \text{Block Size} = 2^h \]</p><div class="formula-desc">Subnets start at multiples of block size. E.g., /26 → block = 2⁶ = 64.</div></div>
+    <div class="formula-box"><div class="formula-name">Dijkstra Relaxation</div><p>\[ d[v] = \min\!\bigl(d[v],\; d[u] + w(u,v)\bigr) \]</p><div class="formula-desc">d[v] = best known distance to v; d[u] = distance to current node; w = edge weight.</div></div>
+    <div class="formula-box"><div class="formula-name">Leaky Bucket &amp; Token Bucket</div><p>\[ \text{Leaky: output} = \rho \qquad \text{Token: max burst} = \sigma + \rho T \]</p><div class="formula-desc">ρ = rate, σ = bucket size, T = interval. Leaky smooths bursts; token allows controlled bursts.</div></div>
+    <div class="example-box"><div class="ex-label">📘 Token Bucket Burst</div><p>σ = 1 Mb, ρ = 1 Mbps, T = 2 s → Max burst = 1 + 1×2 = <strong>3 Mb in 2 seconds</strong></p></div>
+
+  </div>
+</section>
+
+
+<!-- ══════════════ UNIT V ══════════════ -->
+<section class="page" id="page-unit5">
+  <div class="unit-hero" data-roman="V">
+    <span class="unit-kicker">Unit V</span>
+    <h2>Transport Layer</h2>
+    <p>TCP and UDP, port numbers, congestion control, sliding window simulation, VPN, and Nmap.</p>
+  </div>
+  <div class="content-wrap">
+
+    <div id="tcpudp" class="section-title">⚖️ TCP vs UDP</div>
+    <table class="data-table">
+      <tr><th>Feature</th><th>TCP</th><th>UDP</th></tr>
+      <tr><td>Connection</td><td>Connection-oriented (3-way handshake)</td><td>Connectionless</td></tr>
+      <tr><td>Reliability</td><td>Reliable — ACK + retransmission</td><td>Unreliable — fire &amp; forget</td></tr>
+      <tr><td>Ordering</td><td>Sequence numbers guarantee order</td><td>No ordering</td></tr>
+      <tr><td>Flow Control</td><td>Yes — sliding window (rwnd)</td><td>No</td></tr>
+      <tr><td>Congestion Control</td><td>Yes — slow start, AIMD</td><td>No</td></tr>
+      <tr><td>Header Size</td><td>20–60 bytes (variable)</td><td>8 bytes fixed</td></tr>
+      <tr><td>Use Cases</td><td>HTTP, FTP, SMTP, SSH</td><td>DNS, VoIP, DHCP, video</td></tr>
+    </table>
+    <div class="accordion"><div class="accordion-header"><h4>TCP 3-Way Handshake &amp; 4-Way Teardown</h4><div class="acc-chevron">+</div></div><div class="accordion-body"><div class="acc-content">
+      <div class="grid-2">
+        <div><h5>Establishment (3-way)</h5><div style="font-family:var(--font-mono);font-size:0.78rem;line-height:2.2;color:var(--text-body)">Client → <span style="color:var(--lava)">SYN(seq=x)</span> → Server<br>Client ← <span style="color:var(--amber)">SYN-ACK(seq=y,ack=x+1)</span> ← Server<br>Client → <span style="color:var(--lime)">ACK(ack=y+1)</span> → Server</div></div>
+        <div><h5>Teardown (4-way)</h5><div style="font-family:var(--font-mono);font-size:0.78rem;line-height:2.2;color:var(--text-body)">Client → FIN → Server<br>Client ← ACK ← Server<br>Client ← FIN ← Server<br>Client → ACK → Server<br><span style="color:var(--text-faint)">Client enters TIME_WAIT (2×MSL)</span></div></div>
+      </div>
+    </div></div></div>
+
+    <div id="ports" class="section-title">🔌 Port Numbers</div>
+    <div class="grid-3">
+      <div class="card"><h3>Well-Known (0–1023)</h3><ul><li>20/21 — FTP</li><li>22 — SSH</li><li>23 — Telnet</li><li>25 — SMTP</li><li>53 — DNS</li><li>67/68 — DHCP</li><li>80 — HTTP</li><li>110 — POP3</li><li>443 — HTTPS</li></ul></div>
+      <div class="card"><h3>Registered (1024–49151)</h3><ul><li>1433 — MS SQL</li><li>3306 — MySQL</li><li>3389 — RDP</li><li>5432 — PostgreSQL</li><li>8080 — HTTP Alt</li><li>8443 — HTTPS Alt</li></ul></div>
+      <div class="card"><h3>Dynamic (49152–65535)</h3><p>Ephemeral ports — OS assigns dynamically to client connections.</p><div class="tip" style="margin-top:10px"><strong>Total:</strong> 65,535 ports (2¹⁶ − 1)</div></div>
+    </div>
+
+    <div id="congestion" class="section-title">🚦 TCP Congestion Control</div>
+    <div class="grid-2">
+      <div class="accordion"><div class="accordion-header"><h4>📈 Slow Start Phase</h4><div class="acc-chevron">+</div></div><div class="accordion-body"><div class="acc-content"><p>Begins with cwnd = 1 MSS. Doubles each RTT (exponential growth) until cwnd reaches <strong>ssthresh</strong>.</p><div class="formula-box" style="margin:8px 0"><p>\[\text{cwnd} \mathrel{+}= 1 \text{ MSS per ACK received}\]</p></div></div></div></div>
+      <div class="accordion"><div class="accordion-header"><h4>📉 Congestion Avoidance (AIMD)</h4><div class="acc-chevron">+</div></div><div class="accordion-body"><div class="acc-content"><p>Once cwnd ≥ ssthresh → additive increase: +1 MSS per RTT. On timeout: ssthresh=cwnd/2, reset cwnd=1.</p></div></div></div>
+      <div class="accordion"><div class="accordion-header"><h4>⚡ Fast Retransmit &amp; Recovery</h4><div class="acc-chevron">+</div></div><div class="accordion-body"><div class="acc-content"><p><strong>Fast Retransmit:</strong> 3 duplicate ACKs → immediately retransmit lost segment. <strong>Fast Recovery (Reno):</strong> ssthresh=cwnd/2; cwnd=ssthresh+3; resume congestion avoidance.</p></div></div></div>
+      <div class="accordion"><div class="accordion-header"><h4>🔄 TCP Tahoe vs Reno vs CUBIC</h4><div class="acc-chevron">+</div></div><div class="accordion-body"><div class="acc-content">
+        <table class="data-table"><tr><th>Version</th><th>3 Dup ACK</th><th>Timeout</th></tr>
+        <tr><td>Tahoe</td><td>ssthresh=cwnd/2, cwnd=1</td><td>cwnd=1</td></tr>
+        <tr><td>Reno</td><td>Fast Recovery</td><td>cwnd=1</td></tr>
+        <tr><td>CUBIC</td><td>Cubic growth fn</td><td>cwnd reduction</td></tr>
+        </table>
+      </div></div></div>
+    </div>
+
+    <!-- SLIDING WINDOW SIMULATION -->
+    <div id="sliding" class="section-title">🪟 Sliding Window Protocol</div>
+    <div class="sim-wrap">
+      <div class="sim-head">
+        <h4>🟧 TCP Sliding Window Simulation</h4>
+        <div class="sim-controls">
+          <button class="sim-btn" id="sw-minus">W −</button>
+          <button class="sim-btn" id="sw-plus">W +</button>
+          <button class="sim-btn primary" id="sw-send">▶ Send</button>
+          <button class="sim-btn" id="sw-lose" style="border-color:rgba(255,46,136,0.4);color:var(--magenta)">💥 Lose</button>
+          <button class="sim-btn" id="sw-reset">↺ Reset</button>
+        </div>
+      </div>
+      <div class="sim-body">
+        <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+          <span style="font-family:var(--font-mono);font-size:0.73rem;color:var(--text-muted)">Window: <span id="ws-num" style="color:var(--lava);font-weight:700">4</span></span>
+          <span style="font-family:var(--font-mono);font-size:0.73rem;color:var(--text-muted)">Base: <span id="base-num" style="color:var(--amber)">0</span> · NextSeq: <span id="next-num" style="color:var(--lime)">0</span></span>
+        </div>
+        <div style="margin-bottom:18px"><div style="font-family:var(--font-mono);font-size:0.67rem;color:var(--text-faint);margin-bottom:6px;letter-spacing:1px">SENDER</div><div class="packet-row" id="sender-pkts"></div></div>
+        <div><div style="font-family:var(--font-mono);font-size:0.67rem;color:var(--text-faint);margin-bottom:6px;letter-spacing:1px">RECEIVER</div><div class="packet-row" id="recv-pkts"></div></div>
+        <div class="sim-legend">
+          <div class="leg-item"><div class="leg-dot" style="background:rgba(52,211,153,0.3);border:1px solid #34d399"></div>ACK'd</div>
+          <div class="leg-item"><div class="leg-dot" style="background:rgba(255,106,0,0.2);border:1px solid var(--lava)"></div>In Window</div>
+          <div class="leg-item"><div class="leg-dot" style="background:rgba(255,170,0,0.2);border:1px solid var(--amber)"></div>Sending</div>
+          <div class="leg-item"><div class="leg-dot" style="background:rgba(255,46,136,0.2);border:1px solid var(--magenta)"></div>Lost</div>
+          <div class="leg-item"><div class="leg-dot" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1)"></div>Waiting</div>
+        </div>
+        <div class="sim-log" id="sw-log">Click ▶ Send to transmit packets</div>
+      </div>
+    </div>
+
+    <div id="vpn" class="section-title">🔐 VPN &amp; Nmap</div>
+    <div class="grid-2">
+      <div class="card"><h3>VPN Types</h3><ul><li><strong>IPSec:</strong> L3. Transport mode (payload encrypted) or Tunnel (full packet)</li><li><strong>SSL/TLS:</strong> L4/7. Browser-accessible HTTPS-based</li><li><strong>WireGuard:</strong> Modern UDP VPN — fast, lean codebase</li><li><strong>L2TP/PPTP:</strong> Legacy Layer 2 tunneling</li></ul></div>
+      <div class="card"><h3>Nmap Essentials</h3><ul>
+        <li><code>nmap -sn 192.168.1.0/24</code> — Ping sweep</li>
+        <li><code>nmap -sV target</code> — Service version detection</li>
+        <li><code>nmap -O target</code> — OS fingerprinting</li>
+        <li><code>nmap -sS target</code> — TCP SYN stealth scan</li>
+        <li>States: <strong>open</strong> / closed / filtered</li>
+      </ul></div>
+    </div>
+
+    <div id="u5f" class="section-title lime">📐 Unit V — Formulas</div>
+    <div class="formula-box"><div class="formula-name">TCP Throughput (Mathis Formula)</div><p>\[ T \approx \frac{0.75 \times \text{MSS}}{\text{RTT} \times \sqrt{p}} \]</p><div class="formula-desc">MSS = Max Segment Size, p = packet loss probability. Higher loss = lower throughput.</div></div>
+    <div class="formula-box"><div class="formula-name">Optimal Sliding Window Size</div><p>\[ W_{opt} = 1 + 2a = \frac{2 \times B \times t_p}{L} \]</p><div class="formula-desc">W_opt frames needed for 100% channel utilization. = Bandwidth-Delay Product / frame size.</div></div>
+    <div class="formula-box"><div class="formula-name">ssthresh After Packet Loss</div><p>\[ \text{ssthresh} = \lfloor\text{cwnd} / 2\rfloor \]</p><div class="formula-desc">On timeout: cwnd=1 (slow start). On 3 dup ACKs (Reno): cwnd=ssthresh (fast recovery).</div></div>
+    <div class="formula-box"><div class="formula-name">TCP RTT Estimation (EWMA)</div><p>\[ \text{EstRTT} = (1{-}\alpha)\,\text{EstRTT} + \alpha\,\text{SampleRTT} \quad \alpha = 0.125 \]</p><div class="formula-desc">Exponentially Weighted Moving Average. Smooth RTT estimate for retransmit timer.</div></div>
+    <div class="formula-box"><div class="formula-name">TCP Timeout Interval</div><p>\[ \text{TimeoutInterval} = \text{EstRTT} + 4 \times \text{DevRTT} \]</p><p>\[ \text{DevRTT} = (1{-}\beta)\,\text{DevRTT} + \beta\,|\text{SampleRTT} - \text{EstRTT}| \quad \beta = 0.25 \]</p><div class="formula-desc">Safety margin (4×DevRTT) ensures timeout > actual RTT in most cases.</div></div>
+
+  </div>
+</section>
+
+
+<!-- ══════════════ FORMULA SHEET ══════════════ -->
+<section class="page" id="page-formulas">
+  <div class="fs-header">
+    <h2>📐 Quick Revision Formula Sheet</h2>
+    <p>All 30+ essential formulas — organized by unit — for exam-focused revision</p>
+  </div>
+  <div class="content-wrap">
+    <div class="fs-unit"><div class="fs-unit-head">⚡ Unit I — Physical &amp; Fundamentals</div><div class="fs-body">
+      <div class="formula-row"><div class="f-name">Nyquist (Noiseless)</div><div class="f-expr">\(C=2B\log_2 M\)</div><div class="f-notes">bps; M=signal levels</div></div>
+      <div class="formula-row"><div class="f-name">Shannon (Noisy)</div><div class="f-expr">\(C=B\log_2(1+\text{SNR})\)</div><div class="f-notes">bps; SNR linear</div></div>
+      <div class="formula-row"><div class="f-name">Transmission Delay</div><div class="f-expr">\(t_t=L/B\)</div><div class="f-notes">L=bits, B=bps</div></div>
+      <div class="formula-row"><div class="f-name">Propagation Delay</div><div class="f-expr">\(t_p=D/V\)</div><div class="f-notes">D=m, V=m/s</div></div>
+      <div class="formula-row"><div class="f-name">BDP</div><div class="f-expr">\(\text{BDP}=B\times t_p\)</div><div class="f-notes">bits in transit</div></div>
+      <div class="formula-row"><div class="f-name">SNR (dB)</div><div class="f-expr">\(\text{SNR}_{dB}=10\log_{10}(\text{SNR})\)</div><div class="f-notes">dB conversion</div></div>
+    </div></div>
+
+    <div class="fs-unit"><div class="fs-unit-head">🔗 Unit II — Data Link Layer</div><div class="fs-body">
+      <div class="formula-row"><div class="f-name">Parity bits needed</div><div class="f-expr">\(2^r\geq m+r+1\)</div><div class="f-notes">r=parity, m=data bits</div></div>
+      <div class="formula-row"><div class="f-name">Hamming d_min (correct t)</div><div class="f-expr">\(d_{min}\geq 2t+1\)</div><div class="f-notes">errors to correct</div></div>
+      <div class="formula-row"><div class="f-name">Stop-and-Wait η</div><div class="f-expr">\(\eta=1/(1+2a)\)</div><div class="f-notes">a = tₚ/tₜ</div></div>
+      <div class="formula-row"><div class="f-name">GBN / SR η</div><div class="f-expr">\(\eta=W/(1+2a)\)</div><div class="f-notes">if W &lt; 1+2a</div></div>
+      <div class="formula-row"><div class="f-name">Optimal window</div><div class="f-expr">\(W=1+2a\)</div><div class="f-notes">100% utilization</div></div>
+      <div class="formula-row"><div class="f-name">GBN window max</div><div class="f-expr">\(W_{GBN}\leq 2^n-1\)</div><div class="f-notes">n=seq bits</div></div>
+      <div class="formula-row"><div class="f-name">SR window max</div><div class="f-expr">\(W_{SR}\leq 2^{n-1}\)</div><div class="f-notes">both sender/receiver</div></div>
+    </div></div>
+
+    <div class="fs-unit"><div class="fs-unit-head">📶 Unit III — MAC Layer</div><div class="fs-body">
+      <div class="formula-row"><div class="f-name">Pure ALOHA</div><div class="f-expr">\(S=Ge^{-2G}\)</div><div class="f-notes">max 18.4% at G=0.5</div></div>
+      <div class="formula-row"><div class="f-name">Slotted ALOHA</div><div class="f-expr">\(S=Ge^{-G}\)</div><div class="f-notes">max 36.8% at G=1</div></div>
+      <div class="formula-row"><div class="f-name">Min frame (CSMA/CD)</div><div class="f-expr">\(L_{min}=2t_pB\)</div><div class="f-notes">Ethernet=512 bits</div></div>
+      <div class="formula-row"><div class="f-name">Backoff</div><div class="f-expr">\(t=r\times t_{slot}\)</div><div class="f-notes">r∈{0,…,2^k−1}</div></div>
+    </div></div>
+
+    <div class="fs-unit"><div class="fs-unit-head">🌐 Unit IV — Network Layer</div><div class="fs-body">
+      <div class="formula-row"><div class="f-name">Hosts/subnet</div><div class="f-expr">\(H=2^h-2\)</div><div class="f-notes">h=host bits</div></div>
+      <div class="formula-row"><div class="f-name">Number of subnets</div><div class="f-expr">\(N=2^s\)</div><div class="f-notes">s=borrowed bits</div></div>
+      <div class="formula-row"><div class="f-name">Block size</div><div class="f-expr">\(\text{Block}=2^h\)</div><div class="f-notes">subnet increment</div></div>
+      <div class="formula-row"><div class="f-name">Leaky bucket</div><div class="f-expr">\(\text{output}=\rho\)</div><div class="f-notes">constant drain rate</div></div>
+      <div class="formula-row"><div class="f-name">Token bucket burst</div><div class="f-expr">\(\text{burst}=\sigma+\rho T\)</div><div class="f-notes">σ=bucket size</div></div>
+      <div class="formula-row"><div class="f-name">Dijkstra relax</div><div class="f-expr">\(d[v]=\min(d[v],d[u]+w)\)</div><div class="f-notes">SSSP update rule</div></div>
+    </div></div>
+
+    <div class="fs-unit"><div class="fs-unit-head">🚦 Unit V — Transport Layer</div><div class="fs-body">
+      <div class="formula-row"><div class="f-name">TCP throughput</div><div class="f-expr">\(T\approx\frac{0.75\cdot\text{MSS}}{\text{RTT}\sqrt{p}}\)</div><div class="f-notes">p=loss probability</div></div>
+      <div class="formula-row"><div class="f-name">Optimal window</div><div class="f-expr">\(W=2Bt_p/L\)</div><div class="f-notes">=1+2a</div></div>
+      <div class="formula-row"><div class="f-name">ssthresh on loss</div><div class="f-expr">\(\text{ssthresh}=\text{cwnd}/2\)</div><div class="f-notes">cwnd=1 on timeout</div></div>
+      <div class="formula-row"><div class="f-name">EstimatedRTT</div><div class="f-expr">\(\text{ERTT}=(1-\alpha)\text{ERTT}+\alpha\text{SRTT}\)</div><div class="f-notes">α=0.125</div></div>
+      <div class="formula-row"><div class="f-name">Timeout Interval</div><div class="f-expr">\(\text{TO}=\text{ERTT}+4\cdot\text{DevRTT}\)</div><div class="f-notes">β=0.25 for DevRTT</div></div>
+      <div class="formula-row"><div class="f-name">UDP header</div><div class="f-expr">\(8\text{ bytes fixed}\)</div><div class="f-notes">src+dst port, len, cksum</div></div>
+    </div></div>
+  </div>
+</section>
+
+
+<!-- ══════════════ QUIZ ══════════════ -->
+<section class="page" id="page-quiz">
+  <div class="unit-hero" data-roman="?">
+    <span class="unit-kicker">Practice</span>
+    <h2>Unit-Wise Quizzes</h2>
+    <p>Select a unit below, answer 5 questions, and get instant colour-coded feedback.</p>
+  </div>
+  <div class="content-wrap">
+    <div class="quiz-wrap">
+      <!-- Unit selector tabs -->
+      <div class="quiz-selector" id="quiz-tabs">
+        <button class="quiz-tab" data-unit="1">Unit I</button>
+        <button class="quiz-tab" data-unit="2">Unit II</button>
+        <button class="quiz-tab" data-unit="3">Unit III</button>
+        <button class="quiz-tab" data-unit="4">Unit IV</button>
+        <button class="quiz-tab" data-unit="5">Unit V</button>
+      </div>
+      <!-- Quiz content injected here -->
+      <div id="quiz-content">
+        <div class="quiz-empty"><p>Select a unit above to start the quiz.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main><!-- /main -->
+
+<!-- ============================================================
+     JAVASCRIPT — NAVIGATION, SIMULATIONS, QUIZ
+     All event listeners attached programmatically (no inline onclick)
+     ============================================================ -->
+<script>
+'use strict';
+
+/* ──────────────────────────────────────────────
+   1. PAGE ROUTER — central state machine
+   ────────────────────────────────────────────── */
+let currentPage = 'home';
+
+function showPage(pageId) {
+  // Hide all pages
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  // Show target page
+  const target = document.getElementById('page-' + pageId);
+  if (!target) return;
+  target.classList.add('active');
+  currentPage = pageId;
+  // Scroll to top
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  // Close mobile sidebar
+  closeMobileSidebar();
+  // Update nav active states
+  updateNavActive(pageId);
+}
+
+function scrollToSection(sectionId) {
+  setTimeout(() => {
+    const el = document.getElementById(sectionId);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 120);
+}
+
+function updateNavActive(pageId) {
+  // Unit buttons
+  document.querySelectorAll('.nav-unit-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.page === pageId);
+  });
+  // Special buttons
+  document.querySelectorAll('.nav-special-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.page === pageId);
+  });
+}
+
+/* ──────────────────────────────────────────────
+   2. SIDEBAR — unit toggle & mobile
+   ────────────────────────────────────────────── */
+function toggleUnitTopics(btn, topicsId) {
+  const topics = document.getElementById(topicsId);
+  if (!topics) return;
+  const isOpen = topics.classList.contains('open');
+  // Close all others
+  document.querySelectorAll('.nav-topics.open').forEach(t => {
+    if (t.id !== topicsId) {
+      t.classList.remove('open');
+      const relBtn = document.querySelector(`[data-toggle="${t.id}"]`);
+      if (relBtn) { relBtn.classList.remove('open'); relBtn.setAttribute('aria-expanded','false'); }
+    }
+  });
+  // Toggle this one
+  topics.classList.toggle('open', !isOpen);
+  btn.classList.toggle('open', !isOpen);
+  btn.setAttribute('aria-expanded', String(!isOpen));
+}
+
+function openMobileSidebar() {
+  document.getElementById('sidebar').classList.add('mobile-open');
+  document.getElementById('sidebar-overlay').classList.add('show');
+}
+function closeMobileSidebar() {
+  document.getElementById('sidebar').classList.remove('mobile-open');
+  document.getElementById('sidebar-overlay').classList.remove('show');
+}
+
+/* ──────────────────────────────────────────────
+   3. WIRE UP ALL NAVIGATION
+   ────────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', () => {
+
+  // LOGO → Home
+  document.getElementById('logo-btn').addEventListener('click', () => showPage('home'));
+
+  // Hamburger
+  document.getElementById('hamburger').addEventListener('click', openMobileSidebar);
+
+  // Sidebar overlay click
+  document.getElementById('sidebar-overlay').addEventListener('click', closeMobileSidebar);
+
+  // Theme toggle
+  document.getElementById('theme-btn').addEventListener('click', toggleTheme);
+
+  // Unit header buttons (nav-unit-btn)
+  document.querySelectorAll('.nav-unit-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const page   = btn.dataset.page;
+      const toggle = btn.dataset.toggle;
+      if (page) showPage(page);
+      if (toggle) toggleUnitTopics(btn, toggle);
+    });
+  });
+
+  // Topic sub-buttons (nav-topic-btn)
+  document.querySelectorAll('.nav-topic-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const page   = btn.dataset.page;
+      const scroll = btn.dataset.scroll;
+      if (page) showPage(page);
+      if (scroll) scrollToSection(scroll);
+      // Mark active topic
+      document.querySelectorAll('.nav-topic-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+
+  // Special nav buttons (Formula Sheet, Quiz)
+  document.querySelectorAll('.nav-special-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const page = btn.dataset.page;
+      if (page) showPage(page);
+    });
+  });
+
+  // Home page unit cards → navigate
+  document.querySelectorAll('.unit-card[data-goto]').forEach(card => {
+    card.addEventListener('click', () => {
+      const goto = card.dataset.goto;
+      if (goto) showPage(goto);
+    });
+  });
+
+  // Accordions
+  document.querySelectorAll('.accordion-header').forEach(header => {
+    header.addEventListener('click', () => {
+      const acc = header.closest('.accordion');
+      if (acc) acc.classList.toggle('open');
+    });
+  });
+
+  // Quiz tabs
+  document.querySelectorAll('.quiz-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.quiz-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      loadQuiz(parseInt(tab.dataset.unit));
+    });
+  });
+
+  // Search
+  const searchInput = document.getElementById('search-input');
+  searchInput.addEventListener('input', (e) => handleSearch(e.target.value));
+  searchInput.addEventListener('keydown', (e) => { if (e.key === 'Escape') clearSearch(); });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#search-results') && !e.target.closest('.search-wrap')) {
+      document.getElementById('search-results').classList.remove('show');
+    }
+  });
+
+  // CSMA/CD simulation buttons
+  document.getElementById('csmacd-start').addEventListener('click', startCSMACD);
+  document.getElementById('csmacd-reset').addEventListener('click', resetCSMACD);
+
+  // Sliding window buttons
+  document.getElementById('sw-minus').addEventListener('click', () => adjustWindow(-1));
+  document.getElementById('sw-plus').addEventListener('click',  () => adjustWindow(+1));
+  document.getElementById('sw-send').addEventListener('click',  runSliding);
+  document.getElementById('sw-lose').addEventListener('click',  losePacket);
+  document.getElementById('sw-reset').addEventListener('click', resetSliding);
+
+  // Init simulations
+  initCSMACanvas();
+  renderSliding();
+  window.addEventListener('resize', initCSMACanvas);
+});
+
+/* ──────────────────────────────────────────────
+   4. THEME TOGGLE
+   ────────────────────────────────────────────── */
+function toggleTheme() {
+  // Minimal light mode (just background/text swap)
+  const body = document.body;
+  const btn  = document.getElementById('theme-btn');
+  if (body.style.filter) {
+    body.style.filter = '';
+    btn.textContent = '🌙';
+  } else {
+    body.style.filter = 'invert(1) hue-rotate(180deg)';
+    btn.textContent = '☀️';
+  }
+}
+
+/* ──────────────────────────────────────────────
+   5. SEARCH
+   ────────────────────────────────────────────── */
+const SEARCH_INDEX = [
+  { t:'OSI Model — 7 Layers',          u:'Unit I',   p:'unit1', s:'osi' },
+  { t:'TCP/IP Model',                   u:'Unit I',   p:'unit1', s:'tcpip' },
+  { t:'LAN / WAN / MAN / PAN',          u:'Unit I',   p:'unit1', s:'networks' },
+  { t:'Network Topologies',             u:'Unit I',   p:'unit1', s:'topologies' },
+  { t:'Network Devices Hub Switch',     u:'Unit I',   p:'unit1', s:'devices' },
+  { t:'Ethernet Frame Format',          u:'Unit I',   p:'unit1', s:'ethernet1' },
+  { t:'WiMAX and 5G',                   u:'Unit I',   p:'unit1', s:'wireless' },
+  { t:'Performance Metrics Bandwidth',  u:'Unit I',   p:'unit1', s:'performance' },
+  { t:'Nyquist Shannon Formulas',       u:'Unit I',   p:'unit1', s:'u1f' },
+  { t:'LLC Sublayer',                   u:'Unit II',  p:'unit2', s:'llc' },
+  { t:'Framing Byte Bit Stuffing',      u:'Unit II',  p:'unit2', s:'framing' },
+  { t:'Error Detection CRC Checksum',   u:'Unit II',  p:'unit2', s:'errdet' },
+  { t:'Hamming Code',                   u:'Unit II',  p:'unit2', s:'hamming' },
+  { t:'ARQ Protocols Stop-Wait GBN SR', u:'Unit II',  p:'unit2', s:'arq' },
+  { t:'HDLC PPP WAN Protocols',         u:'Unit II',  p:'unit2', s:'hdlc' },
+  { t:'MAC Sublayer Overview',          u:'Unit III', p:'unit3', s:'macintro' },
+  { t:'TDMA FDMA CDMA',                 u:'Unit III', p:'unit3', s:'tdmafdma' },
+  { t:'CSMA/CD Collision Detection',    u:'Unit III', p:'unit3', s:'csmacd' },
+  { t:'CSMA/CA WiFi 802.11',            u:'Unit III', p:'unit3', s:'csmaca' },
+  { t:'IEEE 802 Standards',             u:'Unit III', p:'unit3', s:'ieee' },
+  { t:'IP Addressing IPv4 IPv6',        u:'Unit IV',  p:'unit4', s:'ipaddr' },
+  { t:'Subnetting CIDR VLSM',           u:'Unit IV',  p:'unit4', s:'subnet' },
+  { t:'Routing Dijkstra Bellman-Ford',  u:'Unit IV',  p:'unit4', s:'routing' },
+  { t:'RIP OSPF BGP Routing Protocols', u:'Unit IV',  p:'unit4', s:'rip' },
+  { t:'Quality of Service QoS',         u:'Unit IV',  p:'unit4', s:'qos' },
+  { t:'Wireshark Packet Analysis',      u:'Unit IV',  p:'unit4', s:'wireshark' },
+  { t:'TCP vs UDP Comparison',          u:'Unit V',   p:'unit5', s:'tcpudp' },
+  { t:'Port Numbers Well-Known',        u:'Unit V',   p:'unit5', s:'ports' },
+  { t:'TCP Congestion Control Slow Start', u:'Unit V', p:'unit5', s:'congestion' },
+  { t:'Sliding Window Protocol',        u:'Unit V',   p:'unit5', s:'sliding' },
+  { t:'VPN Nmap Security',              u:'Unit V',   p:'unit5', s:'vpn' },
+];
+
+function handleSearch(q) {
+  const container = document.getElementById('search-results');
+  if (!q.trim()) { container.classList.remove('show'); return; }
+  const lq = q.toLowerCase();
+  const hits = SEARCH_INDEX.filter(item =>
+    item.t.toLowerCase().includes(lq) || item.u.toLowerCase().includes(lq)
+  ).slice(0, 7);
+  if (!hits.length) { container.classList.remove('show'); return; }
+  container.innerHTML = hits.map(r => `
+    <div class="sr-item" data-page="${r.p}" data-scroll="${r.s}" role="option" tabindex="0">
+      <div class="sr-title">${r.t}</div>
+      <div class="sr-unit">${r.u}</div>
+    </div>
+  `).join('');
+  container.querySelectorAll('.sr-item').forEach(item => {
+    item.addEventListener('click', () => {
+      showPage(item.dataset.page);
+      scrollToSection(item.dataset.scroll);
+      clearSearch();
+    });
+  });
+  container.classList.add('show');
+}
+function clearSearch() {
+  document.getElementById('search-input').value = '';
+  document.getElementById('search-results').classList.remove('show');
+}
+
+/* ──────────────────────────────────────────────
+   6. CSMA/CD SIMULATION
+   ────────────────────────────────────────────── */
+let csmaCDTimer = null;
+let csmaStep = 0;
+
+function initCSMACanvas() {
+  const canvas = document.getElementById('csma-canvas');
+  if (!canvas) return;
+  canvas.width = canvas.offsetWidth || 600;
+  drawCSMACD(0, 'Ready — press ▶ Start', false);
+}
+
+function drawCSMACD(step, msg, collisionAt) {
+  const canvas = document.getElementById('csma-canvas');
+  if (!canvas) return;
+  canvas.width = canvas.offsetWidth;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = 180;
+  ctx.clearRect(0, 0, W, H);
+
+  // BG
+  ctx.fillStyle = '#080402';
+  ctx.fillRect(0, 0, W, H);
+
+  const busY = H / 2;
+
+  // Bus cable glow
+  const busGrad = ctx.createLinearGradient(40, 0, W-40, 0);
+  busGrad.addColorStop(0, 'transparent');
+  busGrad.addColorStop(0.2, '#FF6A00');
+  busGrad.addColorStop(0.8, '#FF6A00');
+  busGrad.addColorStop(1, 'transparent');
+  ctx.strokeStyle = busGrad;
+  ctx.lineWidth = collisionAt ? 5 : 2.5;
+  if (collisionAt) {
+    ctx.shadowColor = '#FF2E88';
+    ctx.shadowBlur = 18;
+  } else {
+    ctx.shadowColor = '#FF6A00';
+    ctx.shadowBlur = 8;
+  }
+  ctx.beginPath(); ctx.moveTo(40, busY); ctx.lineTo(W - 40, busY); ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Terminators
+  ctx.fillStyle = '#FFAA00';
+  ctx.fillRect(32, busY - 5, 10, 10);
+  ctx.fillRect(W - 42, busY - 5, 10, 10);
+
+  // Nodes
+  const nodes = [
+    { x: 90,      label: 'A', col: '#FF6A00' },
+    { x: W * 0.35, label: 'B', col: '#C6FF00' },
+    { x: W * 0.62, label: 'C', col: '#FF2E88' },
+    { x: W - 90,   label: 'D', col: '#FFAA00' }
+  ];
+
+  // Signal propagation
+  if (step > 0 && step < 9) {
+    const pct  = Math.min(step / 9, 1);
+    const endX = nodes[0].x + (nodes[3].x - nodes[0].x) * pct;
+    const sigCol = collisionAt ? '#FF2E88' : '#FFAA00';
+    ctx.strokeStyle = sigCol;
+    ctx.lineWidth   = 4;
+    ctx.shadowColor = sigCol;
+    ctx.shadowBlur  = 14;
+    ctx.beginPath(); ctx.moveTo(nodes[0].x, busY); ctx.lineTo(endX, busY); ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  nodes.forEach(n => {
+    ctx.strokeStyle = n.col;
+    ctx.lineWidth = 1.5;
+    ctx.shadowColor = n.col; ctx.shadowBlur = 6;
+    ctx.beginPath(); ctx.moveTo(n.x, busY); ctx.lineTo(n.x, busY - 48); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle   = '#1A0E0A';
+    ctx.strokeStyle = n.col;
+    ctx.lineWidth   = 2;
+    ctx.beginPath(); ctx.arc(n.x, busY - 58, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle   = n.col;
+    ctx.font        = 'bold 13px Fraunces, serif';
+    ctx.textAlign   = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(n.label, n.x, busY - 58);
+  });
+
+  // Collision flash
+  if (collisionAt) {
+    ctx.fillStyle = 'rgba(255,46,136,0.18)';
+    ctx.fillRect(0, busY - 12, W, 24);
+    ctx.fillStyle   = '#FF2E88';
+    ctx.font        = 'bold 13px Space Grotesk, sans-serif';
+    ctx.textAlign   = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.shadowColor = '#FF2E88'; ctx.shadowBlur = 10;
+    ctx.fillText('💥 COLLISION — JAM SIGNAL BROADCAST', W / 2, H - 16);
+    ctx.shadowBlur = 0;
+  } else if (msg) {
+    ctx.fillStyle    = '#5C4F48';
+    ctx.font         = '11px JetBrains Mono, monospace';
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(msg, W / 2, H - 10);
+  }
+}
+
+const CSMACD_STEPS = [
+  { msg: 'Channel sensing… idle',                    col: false },
+  { msg: 'Node A starts transmitting…',              col: false },
+  { msg: 'Signal propagating along bus…',            col: false },
+  { msg: 'Node B also tries to transmit…',           col: false },
+  { msg: '💥 COLLISION detected! Jam signal sent',   col: true  },
+  { msg: 'Both nodes enter backoff (BEB k=1)…',      col: false },
+  { msg: 'Backoff expired — Node A retransmits',     col: false },
+  { msg: 'Frame travelling to all nodes…',           col: false },
+  { msg: '✓ Frame successfully delivered to all',    col: false },
+  { msg: 'Simulation complete',                      col: false },
+];
+
+function startCSMACD() {
+  if (csmaCDTimer) clearInterval(csmaCDTimer);
+  csmaStep = 0;
+  const log = document.getElementById('csmacd-log');
+  csmaCDTimer = setInterval(() => {
+    if (csmaStep >= CSMACD_STEPS.length) {
+      clearInterval(csmaCDTimer);
+      drawCSMACD(0, 'Complete ✓', false);
+      return;
+    }
+    const s = CSMACD_STEPS[csmaStep];
+    log.textContent = '> ' + s.msg;
+    drawCSMACD(csmaStep, s.msg, s.col);
+    csmaStep++;
+  }, 900);
+}
+
+function resetCSMACD() {
+  if (csmaCDTimer) clearInterval(csmaCDTimer);
+  csmaStep = 0;
+  document.getElementById('csmacd-log').textContent = 'Click ▶ Start to begin simulation';
+  initCSMACanvas();
+}
+
+/* ──────────────────────────────────────────────
+   7. SLIDING WINDOW SIMULATION
+   ────────────────────────────────────────────── */
+let sw = { base:0, next:0, win:4, total:10, acked:[], lost:[] };
+
+function renderSliding() {
+  const sp = document.getElementById('sender-pkts');
+  const rp = document.getElementById('recv-pkts');
+  if (!sp || !rp) return;
+
+  document.getElementById('ws-num').textContent   = sw.win;
+  document.getElementById('base-num').textContent  = sw.base;
+  document.getElementById('next-num').textContent  = sw.next;
+
+  sp.innerHTML = '';
+  rp.innerHTML = '';
+
+  for (let i = 0; i < sw.total; i++) {
+    const sd = document.createElement('div');
+    sd.className = 'packet';
+    if (sw.acked.includes(i))                              sd.classList.add('acked');
+    else if (sw.lost.includes(i))                          sd.classList.add('lost');
+    else if (i >= sw.base && i < sw.base + sw.win)         sd.classList.add('in-win');
+    else if (i === sw.next - 1 && !sw.acked.includes(i))   sd.classList.add('sending');
+    else                                                    sd.classList.add('waiting');
+    sd.textContent = i;
+    sp.appendChild(sd);
+
+    const rd = document.createElement('div');
+    rd.className = 'packet ' + (sw.acked.includes(i) ? 'acked' : 'waiting');
+    rd.textContent = sw.acked.includes(i) ? '✓' : i;
+    rp.appendChild(rd);
+  }
+}
+
+function adjustWindow(delta) {
+  sw.win = Math.max(1, Math.min(8, sw.win + delta));
+  renderSliding();
+}
+
+function runSliding() {
+  const log = document.getElementById('sw-log');
+  if (sw.next >= sw.total) {
+    log.textContent = '> All packets sent!'; return;
+  }
+  if (sw.next >= sw.base + sw.win) {
+    log.textContent = '> Window full — waiting for ACKs...'; return;
+  }
+  const seq = sw.next++;
+  log.textContent = `> Sending packet ${seq} (window: ${sw.base}–${sw.base + sw.win - 1})`;
+  renderSliding();
+  if (!sw.lost.includes(seq)) {
+    setTimeout(() => {
+      sw.acked.push(seq);
+      while (sw.acked.includes(sw.base)) sw.base++;
+      log.textContent = `> ACK received for ${seq} — base advances to ${sw.base}`;
+      renderSliding();
+    }, 550);
+  }
+}
+
+function losePacket() {
+  const log = document.getElementById('sw-log');
+  if (sw.next >= sw.total) { log.textContent = '> All packets used.'; return; }
+  const seq = sw.next++;
+  sw.lost.push(seq);
+  log.textContent = `> Packet ${seq} LOST — will require retransmission!`;
+  renderSliding();
+}
+
+function resetSliding() {
+  sw = { base:0, next:0, win:4, total:10, acked:[], lost:[] };
+  document.getElementById('sw-log').textContent = 'Click ▶ Send to transmit packets';
+  renderSliding();
+}
+
+/* ──────────────────────────────────────────────
+   8. QUIZ ENGINE — rebuilt from scratch
+   ────────────────────────────────────────────── */
+const QUIZ_BANK = {
+  1: [
+    { q:'Which OSI layer provides end-to-end delivery with flow control and error recovery?',
+      opts:['Network Layer','Data Link Layer','Transport Layer','Session Layer'], ans:2 },
+    { q:'The maximum data rate of a noiseless channel is governed by:',
+      opts:["Shannon's theorem","Nyquist's theorem","Bellman-Ford equation","Token bucket formula"], ans:1 },
+    { q:'Which network type typically spans a city (up to 50 km)?',
+      opts:['LAN','WAN','MAN','PAN'], ans:2 },
+    { q:'In a star topology, if the central switch fails:',
+      opts:['Two nodes lose connectivity','All connected nodes lose connectivity','No node loses connectivity','Ring fallback activates'], ans:1 },
+    { q:'Bandwidth × Propagation Delay equals:',
+      opts:['Maximum transmission delay','Bits in transit (pipe volume)','Number of hops','Minimum packet size'], ans:1 },
+  ],
+  2: [
+    { q:'How many parity bits are required to protect 8 data bits using Hamming code?',
+      opts:['3','4','5','6'], ans:1 },
+    { q:'In HDLC bit stuffing, a 0 is inserted after how many consecutive 1s?',
+      opts:['3','4','5','6'], ans:2 },
+    { q:'Stop-and-Wait ARQ achieves 50% efficiency when a =',
+      opts:['0.25','0.5','1.0','2.0'], ans:1 },
+    { q:'Which ARQ protocol retransmits ONLY the erroneous frame?',
+      opts:['Stop-and-Wait','Go-Back-N','Selective Repeat','Sliding Window'], ans:2 },
+    { q:'To correct t-bit errors, the minimum Hamming distance must be:',
+      opts:['t + 1','2t','2t + 1','t + 2'], ans:2 },
+  ],
+  3: [
+    { q:'CSMA/CD is used in which type of network?',
+      opts:['Wireless LAN (Wi-Fi)','Wired Ethernet (IEEE 802.3)','Token Ring','Bluetooth PAN'], ans:1 },
+    { q:'Maximum theoretical efficiency of Pure ALOHA is:',
+      opts:['18.4%','36.8%','50%','100%'], ans:0 },
+    { q:'Why is CSMA/CA used in wireless rather than CSMA/CD?',
+      opts:['Wireless is faster','Collision detection is infeasible in wireless','Wireless has no collisions','Wireless always uses TDMA'], ans:1 },
+    { q:'IEEE 802.11 is the standard for:',
+      opts:['Wired Ethernet','Bluetooth','Wi-Fi (Wireless LAN)','ZigBee IoT'], ans:2 },
+    { q:'Binary Exponential Backoff doubles the contention window after each:',
+      opts:['Successful transmission','ACK received','Collision','Timer expiry'], ans:2 },
+  ],
+  4: [
+    { q:'How many usable hosts does a /26 subnet provide?',
+      opts:['30','62','126','254'], ans:1 },
+    { q:'Which routing protocol uses Dijkstra\'s SPF algorithm?',
+      opts:['RIP','BGP','OSPF','EIGRP'], ans:2 },
+    { q:'Class B IPv4 addresses have first octet in range:',
+      opts:['1–126','128–191','192–223','224–239'], ans:1 },
+    { q:'BGP is classified as which type of routing protocol?',
+      opts:['IGP — Distance Vector','IGP — Link State','EGP — Path Vector','EGP — Link State'], ans:2 },
+    { q:'The leaky bucket algorithm guarantees:',
+      opts:['Variable output matching input bursts','Constant output rate regardless of input','Priority-based scheduling','Proportional fairness'], ans:1 },
+  ],
+  5: [
+    { q:'TCP\'s congestion window starts at 1 MSS and doubles each RTT during:',
+      opts:['Congestion Avoidance','Fast Recovery','Slow Start','Fast Retransmit'], ans:2 },
+    { q:'TCP triggers Fast Retransmit after receiving:',
+      opts:['1 duplicate ACK','2 duplicate ACKs','3 duplicate ACKs','4 duplicate ACKs'], ans:2 },
+    { q:'Port 443 is used by:',
+      opts:['HTTP','FTP data','HTTPS (TLS)','SMTP'], ans:2 },
+    { q:'The fixed UDP header size is:',
+      opts:['20 bytes','8 bytes','14 bytes','Variable'], ans:1 },
+    { q:'TCP timeout interval = EstRTT + :',
+      opts:['RTT','2 × DevRTT','4 × DevRTT','DevRTT / 2'], ans:2 },
+  ],
+};
+
+let quizUnit     = null;
+let quizAnswers  = {}; // { questionIndex: selectedOptionIndex }
+let quizSubmitted = false;
+
+function loadQuiz(unit) {
+  quizUnit      = unit;
+  quizAnswers   = {};
+  quizSubmitted = false;
+
+  const qs   = QUIZ_BANK[unit];
+  const names = ['I','II','III','IV','V'];
+
+  let html = `<div style="margin-bottom:20px;font-family:var(--font-mono);font-size:0.7rem;color:var(--text-faint);letter-spacing:2px;text-transform:uppercase">Unit ${names[unit-1]} — ${qs.length} Questions</div>`;
+
+  qs.forEach((q, qi) => {
+    html += `
+      <div class="q-card" id="qcard-${qi}">
+        <div class="q-num">
+          <span>Question ${qi+1} of ${qs.length}</span>
+        </div>
+        <div class="q-text">${q.q}</div>
+        <div class="q-options" id="qopts-${qi}">
+          ${q.opts.map((opt, oi) => `
+            <div class="q-option" id="qopt-${qi}-${oi}" data-qi="${qi}" data-oi="${oi}" tabindex="0" role="radio" aria-checked="false">
+              <div class="q-dot"></div>
+              <span>${opt}</span>
+              <input type="radio" name="q${qi}" value="${oi}" style="display:none">
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  });
+
+  html += `
+    <button class="quiz-submit-btn" id="quiz-submit-btn">📝 Submit Quiz</button>
+    <div class="quiz-result-box" id="quiz-result-box"></div>
+  `;
+
+  const content = document.getElementById('quiz-content');
+  content.innerHTML = html;
+
+  // Attach option click handlers
+  content.querySelectorAll('.q-option').forEach(opt => {
+    const handler = () => {
+      if (quizSubmitted) return;
+      const qi = parseInt(opt.dataset.qi);
+      const oi = parseInt(opt.dataset.oi);
+      // Deselect siblings
+      document.querySelectorAll(`#qopts-${qi} .q-option`).forEach(o => {
+        o.classList.remove('selected');
+        o.setAttribute('aria-checked', 'false');
+      });
+      // Select this
+      opt.classList.add('selected');
+      opt.setAttribute('aria-checked', 'true');
+      quizAnswers[qi] = oi;
+    };
+    opt.addEventListener('click', handler);
+    opt.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handler(); } });
+  });
+
+  // Submit handler
+  document.getElementById('quiz-submit-btn').addEventListener('click', submitQuiz);
+}
+
+function submitQuiz() {
+  if (!quizUnit || quizSubmitted) return;
+  quizSubmitted = true;
+
+  const qs    = QUIZ_BANK[quizUnit];
+  let   score = 0;
+
+  qs.forEach((q, qi) => {
+    const selected = quizAnswers[qi];
+    q.opts.forEach((_, oi) => {
+      const el = document.getElementById(`qopt-${qi}-${oi}`);
+      if (!el) return;
+      if (oi === q.ans) {
+        el.classList.add('correct');
+      } else if (selected === oi && oi !== q.ans) {
+        el.classList.add('wrong');
+      }
+    });
+    if (selected === q.ans) score++;
+  });
+
+  const pct = Math.round((score / qs.length) * 100);
+  const msg = pct >= 80 ? '🎉 Excellent work!' : pct >= 60 ? '👍 Good effort — review weak spots' : '📚 Keep studying — you\'ve got this!';
+  const names = ['I','II','III','IV','V'];
+
+  const resultBox = document.getElementById('quiz-result-box');
+  resultBox.innerHTML = `
+    <div class="score-big">${score} / ${qs.length}</div>
+    <div class="score-msg">${msg}<br><span style="color:var(--text-faint);font-size:0.8rem;font-family:var(--font-mono)">Unit ${names[quizUnit-1]} · ${pct}% correct</span></div>
+    <button class="score-retry" id="retry-btn">↺ Try Again</button>
+  `;
+  resultBox.classList.add('show');
+  resultBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  // Disable submit
+  const submitBtn = document.getElementById('quiz-submit-btn');
+  if (submitBtn) submitBtn.disabled = true;
+
+  // Retry
+  document.getElementById('retry-btn').addEventListener('click', () => loadQuiz(quizUnit));
+}
+</script>
+</body>
+</html>
